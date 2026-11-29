@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-app-ver="458" lang="ar" dir="rtl">
+<html data-app-ver="459" lang="ar" dir="rtl">
 <head>
 <script>window.KH_NATIVE = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());</script>
   <meta charset="UTF-8">
@@ -9725,7 +9725,7 @@ function onPrepareImageSelected(idx, input) {
           var all = done.join('\n\n');
           if (all.length < 80) { fail('التفسير الراجع قصير جدًا.'); return; }
           all += '\n\n— الشرح أعلاه مولَّد بالذكاء الاصطناعي؛ رجّعي للتفاسير الآبائية للتأكد.' + (oldWorker ? '\n⚠️ الـ Worker لسه نسخة قديمة — حدّثيه بـ worker-chapter.js لتفسير أدق.' : '');
-          out.textContent = all;
+          out.textContent = (typeof cleanTafsirArabic==='function' ? cleanTafsirArabic(all) : all);
           try { window._lastTafsir = { ref: ref, content: all }; } catch (e1) {}
           return;
         }
@@ -9738,7 +9738,9 @@ function onPrepareImageSelected(idx, input) {
           part: i + 1, totalParts: parts.length,
           previousSummary: done.length ? (done.join('\n').split('\n').filter(function (l) { return /^#{2,3}\s/.test(l); }).join('\n') + '\n' + done[done.length - 1].slice(-400)) : '',
           lexiconAssist: lex, tradition: 'coptic_orthodox', lang: 'ar',
-          systemPrompt: (typeof KHALWATI_TAFSIR_SYSTEM_PROMPT !== 'undefined' ? KHALWATI_TAFSIR_SYSTEM_PROMPT : '')
+          language: 'ar',
+          arabicOnly: true,
+          systemPrompt: (typeof KHALWATI_TAFSIR_SYSTEM_PROMPT !== 'undefined' ? KHALWATI_TAFSIR_SYSTEM_PROMPT : '') + ' أخرج النص كاملاً بالعربية فقط بدون أي كلمات أجنبية وبدون رموز ## أو **.'
         };
         fetch(TAFSIR_WORKER_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), signal: ctrl.signal })
           .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { j = j || {}; j.__st = r.status; return j; }); })
@@ -9747,7 +9749,7 @@ function onPrepareImageSelected(idx, input) {
             var t = String(j.tafsir || j.text || j.content || j.result || '').trim();
             if (!t || j.ok === false || j.error) { fail(khChapterErr(j, j.__st)); return; }
             if (j.mode !== 'chapter') oldWorker = true;
-            done.push(t); step(i + 1);
+            done.push(typeof cleanTafsirArabic==='function' ? cleanTafsirArabic(t) : t); step(i + 1);
           })
           .catch(function (e) {
             clearTimeout(tm);
@@ -9797,12 +9799,17 @@ function onPrepareImageSelected(idx, input) {
         }
         try { window._lastTafsir = { ref: (book + ' ' + ch).trim(), content: body }; } catch (eLT) {}
         try {
+          // زر PDF واحد فقط
+          var parent = out && out.parentNode;
+          if (parent) {
+            parent.querySelectorAll('#bcTafsirPdfBtn, .bc-tafsir-pdf-btn').forEach(function(b){ try{b.remove();}catch(e){} });
+          }
           var oldPdf = document.getElementById('bcTafsirPdfBtn');
           if (oldPdf) oldPdf.remove();
           var pdfB = document.createElement('button');
           pdfB.type = 'button';
           pdfB.id = 'bcTafsirPdfBtn';
-          pdfB.className = 'save-btn';
+          pdfB.className = 'save-btn bc-tafsir-pdf-btn';
           pdfB.textContent = '📄 تحميل PDF';
           pdfB.style.cssText = 'margin-top:10px;width:100%;padding:12px;background:#5a7d4a;';
           pdfB.onclick = function () {
@@ -9817,7 +9824,7 @@ function onPrepareImageSelected(idx, input) {
             txt = (typeof cleanTafsirPdfText==='function' ? cleanTafsirPdfText(txt) : String(txt||'').trim());
             if (typeof printHTML === 'function') printHTML(ref, txt.replace(/\n/g, '<br>'));
           };
-          if (out && out.parentNode) out.parentNode.insertBefore(pdfB, out.nextSibling);
+          if (parent) parent.insertBefore(pdfB, out.nextSibling);
         } catch (ePdf) {}
         try { khRunChapterAi(book, ch, verses, body, out); } catch (eAi) { if (out) out.textContent = body; }
       });
@@ -18993,7 +19000,10 @@ function showDesignSavePreview(url, name, silent, blob) {
     '5) الرموز والنبوات عند وجودها مع التمييز بين الحرفي والرمزي.',
     '6) المعنى الروحي، ثم تطبيق عملي قصير، ثم ملخص في نقاط.',
     'قواعد: لا تكرار لنفس الجملة؛ لا اختراع تاريخ أو لاهوت؛ لا تنسب قولًا لقديس بلا مصدر؛',
-    'راعِ التقليد القبطي الأرثوذكسي؛ لغة بسيطة مباشرة؛ لا تطلب من القارئ أن يشرح بنفسه.'
+    'راعِ التقليد القبطي الأرثوذكسي؛ لغة بسيطة مباشرة؛ لا تطلب من القارئ أن يشرح بنفسه.',
+    'اللغة: اكتب بالعربية الفصحى فقط. ممنوع تمامًا أي كلمة إنجليزية أو روسية أو صينية أو أي لغة أجنبية.',
+    'ممنوع رموز الماركداون مثل ## أو ** أو ###؛ اكتب العناوين كنص عربي عادي واضح.',
+    'إذا احتجت مصطلحًا لاهوتيًا فعبّر عنه بالعربية فقط دون كتابة أجنبية بين الأقواس.'
   ].join(' ');
 
   function buildChapterLexiconAssist(versesArr) {
@@ -19021,7 +19031,32 @@ function showDesignSavePreview(url, name, silent, blob) {
     return out;
   }
 
+  function cleanTafsirArabic(s) {
+    s = String(s || '');
+    // إزالة عناوين الماركداون والتنسيق
+    s = s.replace(/^#{1,6}\s*/gm, '');
+    s = s.replace(/\*\*([^*]+)\*\*/g, '$1');
+    s = s.replace(/\*([^*]+)\*/g, '$1');
+    s = s.replace(/__([^_]+)__/g, '$1');
+    s = s.replace(/`([^`]+)`/g, '$1');
+    // إزالة سيريلي وصيني وياباني وكوري
+    s = s.replace(/[\u0400-\u04FF\u0500-\u052F]+/g, '');
+    s = s.replace(/[\u4E00-\u9FFF\u3400-\u4DBF\u3040-\u30FF\uAC00-\uD7AF]+/g, '');
+    // إزالة كلمات لاتينية متتالية (إنجليزي وغيره)
+    s = s.replace(/[A-Za-z]{2,}/g, '');
+    // تنظيف بقايا علامات ورموز غريبة
+    s = s.replace(/[^\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF0-9\s.,:;!?؟،؛«»""''()\[\]\-\u2013\u2014…]/g, '');
+    s = s.replace(/[ \t]+/g, ' ');
+    s = s.replace(/[ \t]+\n/g, '\n');
+    s = s.replace(/\n{3,}/g, '\n\n');
+    return s.trim();
+  }
+  function cleanTafsirPdfText(s) {
+    return cleanTafsirArabic(s);
+  }
+
   function generateOrthodoxChapterTafsir(bookName, chapterNum, versesArr) {
+
    // هيكل مُفسّر خلوتي – تفسير الإصحاح:
    // مقدمة → موضوعات (آيات+شرح+كلمات) → معنى روحي → تطبيق → ملخص
    var book = String(bookName || '').trim();

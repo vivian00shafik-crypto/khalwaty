@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-app-ver="461" lang="ar" dir="rtl">
+<html data-app-ver="462" lang="ar" dir="rtl">
 <head>
 <script>window.KH_NATIVE = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());</script>
   <meta charset="UTF-8">
@@ -9603,7 +9603,8 @@ function onPrepareImageSelected(idx, input) {
      html += '<button type="button" id="bcGoChapter" class="save-btn" style="margin-top:10px;width:100%;padding:12px;background:#5a7d4a;">توليد شرح الإصحاح</button>';
      html += '<p style="font-size:0.8em;color:#9a8a70;margin:8px 0 0;line-height:1.5;">يُفضّل فتح الإصحاح أولًا من أيقونة الكتاب ليُحمَّل النص تلقائيًا.</p>';
      html += '</div>';
-     html += '<div id="bcOut" style="margin-top:14px;padding:12px;border-radius:14px;background:#fff;border:1px solid rgba(180,150,80,0.25);line-height:1.85;white-space:pre-wrap;display:none;"></div>';
+     html += '<div id="bcOut" style="margin-top:14px;padding:12px;border-radius:14px;background:#fff;border:1px solid rgba(180,150,80,0.25);line-height:1.85;white-space:pre-wrap;display:none;-webkit-user-select:text;user-select:text;"></div>';
+     html += '<div id="bcTafsirActions" style="display:none;margin-top:10px;flex-direction:column;gap:8px;"></div>';
     }
 
     content.innerHTML = html;
@@ -9728,7 +9729,112 @@ function onPrepareImageSelected(idx, input) {
       if (/ai_unavailable|model/.test(e) || st >= 500) return 'خدمة الذكاء على Cloudflare غير متاحة الآن. [' + (e || ('http_' + st)) + ']';
       return 'لم تُرجع الخدمة تفسيرًا: ' + e + ' [' + (e || ('http_' + st)) + ']';
     }
-    function khRunChapterAi(book, ch, verses, body, out) {
+    
+  function ensureBcTafsirActions(book, ch, fallbackBody) {
+    try {
+      // امسح أي أزرار PDF قديمة مكررة حول منطقة التفسير
+      var parentRoot = document.getElementById('prayerContent') || document.body;
+      if (parentRoot && parentRoot.querySelectorAll) {
+        parentRoot.querySelectorAll('#bcTafsirPdfBtn, .bc-tafsir-pdf-btn').forEach(function (b) {
+          try { b.remove(); } catch (e) {}
+        });
+      }
+      var out = document.getElementById('bcOut');
+      var actions = document.getElementById('bcTafsirActions');
+      if (!actions && out && out.parentNode) {
+        actions = document.createElement('div');
+        actions.id = 'bcTafsirActions';
+        actions.style.cssText = 'display:none;margin-top:10px;flex-direction:column;gap:8px;';
+        out.parentNode.insertBefore(actions, out.nextSibling);
+      }
+      if (!actions) return;
+      actions.innerHTML = '';
+      actions.style.display = 'flex';
+
+      var pdfB = document.createElement('button');
+      pdfB.type = 'button';
+      pdfB.id = 'bcTafsirPdfBtn';
+      pdfB.className = 'save-btn';
+      pdfB.textContent = '📄 تحميل PDF';
+      pdfB.style.cssText = 'width:100%;padding:12px;background:#5a7d4a;margin:0;';
+      pdfB.onclick = function () {
+        var ref = ((book || '') + ' ' + (ch || '')).trim();
+        var txt = fallbackBody || '';
+        try {
+          if (window._lastTafsir && window._lastTafsir.content) {
+            ref = String(window._lastTafsir.ref || ref).trim();
+            txt = String(window._lastTafsir.content || txt);
+          } else if (out && out.textContent) {
+            txt = out.textContent;
+          }
+        } catch (e0) {}
+        txt = (typeof cleanTafsirPdfText === 'function' ? cleanTafsirPdfText(txt) : String(txt || '').trim());
+        if (typeof printHTML === 'function') printHTML(ref || 'تفسير', txt.replace(/\n/g, '<br>'));
+      };
+
+      var copyB = document.createElement('button');
+      copyB.type = 'button';
+      copyB.id = 'bcTafsirCopyBtn';
+      copyB.className = 'save-btn';
+      copyB.textContent = '📋 نسخ التفسير كاملًا';
+      copyB.style.cssText = 'width:100%;padding:12px;background:#6b5b3e;margin:0;';
+      copyB.onclick = function () {
+        var txt = '';
+        var usedSelection = false;
+        try {
+          var sel = window.getSelection && window.getSelection();
+          if (sel && String(sel).trim() && out && out.contains && out.contains(sel.anchorNode)) {
+            txt = String(sel);
+            usedSelection = true;
+          }
+        } catch (eS) {}
+        if (!txt) {
+          try {
+            if (window._lastTafsir && window._lastTafsir.content) txt = String(window._lastTafsir.content);
+            else if (out) txt = out.textContent || '';
+            else txt = fallbackBody || '';
+          } catch (e1) { txt = fallbackBody || ''; }
+        }
+        // عند نسخ الكل ننظّف؛ عند الجزء المحدد نتركه كما هو
+        if (!usedSelection) {
+          txt = (typeof cleanTafsirArabic === 'function' ? cleanTafsirArabic(txt) : String(txt || '').trim());
+        } else {
+          txt = String(txt || '').trim();
+        }
+        if (!txt) {
+          if (typeof showToast === 'function') showToast('لا يوجد نص للنسخ');
+          return;
+        }
+        function ok() {
+          if (typeof showToast === 'function') showToast(usedSelection ? 'تم نسخ الجزء المحدد' : 'تم نسخ التفسير');
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(txt).then(ok).catch(function () {
+            try {
+              var ta = document.createElement('textarea');
+              ta.value = txt; document.body.appendChild(ta); ta.select();
+              document.execCommand('copy'); document.body.removeChild(ta); ok();
+            } catch (e2) { if (typeof showToast === 'function') showToast('تعذّر النسخ'); }
+          });
+        } else {
+          try {
+            var ta2 = document.createElement('textarea');
+            ta2.value = txt; document.body.appendChild(ta2); ta2.select();
+            document.execCommand('copy'); document.body.removeChild(ta2); ok();
+          } catch (e3) { if (typeof showToast === 'function') showToast('تعذّر النسخ'); }
+        }
+      };
+
+      actions.appendChild(pdfB);
+      actions.appendChild(copyB);
+      if (out) {
+        out.style.webkitUserSelect = 'text';
+        out.style.userSelect = 'text';
+      }
+    } catch (e) {}
+  }
+
+function khRunChapterAi(book, ch, verses, body, out) {
       if (!out || typeof TAFSIR_WORKER_URL === 'undefined' || !TAFSIR_WORKER_URL) return;
       var ref = (book + ' ' + ch).trim(), parts = khChunkChapter(verses), done = [], oldWorker = false;
       function fail(msg) {
@@ -9741,6 +9847,7 @@ function onPrepareImageSelected(idx, input) {
           all += '\n\n— الشرح أعلاه مولَّد بالذكاء الاصطناعي؛ رجّعي للتفاسير الآبائية للتأكد.' + (oldWorker ? '\n⚠️ الـ Worker لسه نسخة قديمة — حدّثيه بـ worker-chapter.js لتفسير أدق.' : '');
           out.textContent = (typeof cleanTafsirArabic==='function' ? cleanTafsirArabic(all) : all);
           try { window._lastTafsir = { ref: ref, content: all }; } catch (e1) {}
+          try { if (typeof ensureBcTafsirActions==='function') ensureBcTafsirActions(book, ch, all); } catch (eAct) {}
           return;
         }
         out.textContent = (done.length ? done.join('\n\n') + '\n\n' : '') + '⏳ جارٍ إعداد المقطع ' + (i + 1) + ' من ' + parts.length + '…';
@@ -9813,32 +9920,7 @@ function onPrepareImageSelected(idx, input) {
         }
         try { window._lastTafsir = { ref: (book + ' ' + ch).trim(), content: body }; } catch (eLT) {}
         try {
-          // زر PDF واحد فقط
-          var parent = out && out.parentNode;
-          if (parent) {
-            parent.querySelectorAll('#bcTafsirPdfBtn, .bc-tafsir-pdf-btn').forEach(function(b){ try{b.remove();}catch(e){} });
-          }
-          var oldPdf = document.getElementById('bcTafsirPdfBtn');
-          if (oldPdf) oldPdf.remove();
-          var pdfB = document.createElement('button');
-          pdfB.type = 'button';
-          pdfB.id = 'bcTafsirPdfBtn';
-          pdfB.className = 'save-btn bc-tafsir-pdf-btn';
-          pdfB.textContent = '📄 تحميل PDF';
-          pdfB.style.cssText = 'margin-top:10px;width:100%;padding:12px;background:#5a7d4a;';
-          pdfB.onclick = function () {
-            var ref = (book + ' ' + ch).trim();
-            var txt = body;
-            try {
-              if (window._lastTafsir && window._lastTafsir.content) {
-                ref = String(window._lastTafsir.ref || ref).trim();
-                txt = String(window._lastTafsir.content || txt);
-              }
-            } catch (e0) {}
-            txt = (typeof cleanTafsirPdfText==='function' ? cleanTafsirPdfText(txt) : String(txt||'').trim());
-            if (typeof printHTML === 'function') printHTML(ref, txt.replace(/\n/g, '<br>'));
-          };
-          if (parent) parent.insertBefore(pdfB, out.nextSibling);
+          if (typeof ensureBcTafsirActions === 'function') ensureBcTafsirActions(book, ch, body);
         } catch (ePdf) {}
         try { khRunChapterAi(book, ch, verses, body, out); } catch (eAi) { if (out) out.textContent = body; }
       });
@@ -9879,8 +9961,9 @@ function onPrepareImageSelected(idx, input) {
         var _aiTxt = data.text || data.result || data.tafsir || data.content || '';
         var aiBody = '【 الآية 】\n' + ref + '\n' + text + '\n\n' + _aiTxt + '\n\n' + (data.disclaimer || '');
         try { aiBody = appendLexiconToTafsir(aiBody, text); } catch(eLx) {}
-        out.textContent = aiBody;
-        window._lastTafsir = { ref: ref, text: text, content: aiBody };
+        out.textContent = (typeof cleanTafsirArabic==='function' ? cleanTafsirArabic(aiBody) : aiBody);
+        window._lastTafsir = { ref: ref, text: text, content: out.textContent };
+        try { if (typeof ensureBcTafsirActions==='function') ensureBcTafsirActions(ref, '', out.textContent); } catch (eA) {}
        } else {
         out.textContent = 'تعذّر توليد التفسير الذكي الآن. حاول مرة أخرى.';
        }

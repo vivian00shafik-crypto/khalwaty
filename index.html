@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-app-ver="463" lang="ar" dir="rtl">
+<html data-app-ver="464" lang="ar" dir="rtl">
 <head>
 <script>window.KH_NATIVE = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());</script>
   <meta charset="UTF-8">
@@ -15940,19 +15940,27 @@ const VERSE_BG_COUNT = 68;
   }
   function drawKhalwatiLogo(ctx, W, H, opts) {
     opts = opts || {};
-    var maxSide = opts.size || Math.round(Math.min(W, H) * 0.14);
-    maxSide = Math.max(40, Math.min(maxSide, 130));
-    var margin = opts.margin != null ? opts.margin : Math.round(Math.min(W, H) * 0.028);
+    var maxSide = opts.size || Math.round(Math.min(W, H) * 0.12);
+    maxSide = Math.max(36, Math.min(maxSide, 110));
+    // مسافة بسيطة من الحواف — أعلى يمين الصورة
+    var margin = opts.margin != null ? opts.margin : Math.max(10, Math.round(Math.min(W, H) * 0.022));
+    var pos = opts.pos || 'top-right';
     function paint(img) {
       if (!img || !img.naturalWidth) {
         try {
           ctx.save();
           ctx.globalAlpha = 0.9;
           ctx.fillStyle = opts.color || 'rgba(62,47,28,0.92)';
-          ctx.font = '700 ' + Math.max(12, Math.round(maxSide * 0.2)) + 'px Cairo, Tahoma, sans-serif';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'bottom';
-          ctx.fillText('خلوتي', W / 2, H - margin);
+          ctx.font = '700 ' + Math.max(11, Math.round(maxSide * 0.22)) + 'px Cairo, Tahoma, sans-serif';
+          if (pos === 'top-right') {
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'top';
+            ctx.fillText('خلوتي', W - margin, margin);
+          } else {
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'bottom';
+            ctx.fillText('خلوتي', W / 2, H - margin);
+          }
           ctx.restore();
         } catch (e) {}
         return;
@@ -15960,8 +15968,14 @@ const VERSE_BG_COUNT = 68;
       var scale = maxSide / Math.max(img.naturalWidth, img.naturalHeight);
       var lw = Math.round(img.naturalWidth * scale);
       var lh = Math.round(img.naturalHeight * scale);
-      var x = Math.round((W - lw) / 2);
-      var y = Math.round(H - lh - margin);
+      var x, y;
+      if (pos === 'top-right') {
+        x = Math.round(W - lw - margin);
+        y = Math.round(margin);
+      } else {
+        x = Math.round((W - lw) / 2);
+        y = Math.round(H - lh - margin);
+      }
       ctx.save();
       ctx.globalAlpha = opts.alpha != null ? opts.alpha : 0.96;
       try {
@@ -17037,7 +17051,39 @@ function showDesignSavePreview(url, name, silent, blob) {
    'وليمه': 'وليمة.',
    'عرس': 'زفاف.',
    'عريس': 'الختن.',
-   'عروس': 'الزوجة الجديدة.'
+   'عروس': 'الزوجة الجديدة.',
+   // كلمات صعبة من سفر الجامعة
+   'الجامعة': 'المتكلّم في جمع الناس (جا 1:1).',
+   'فضل': 'ربح ومنفعة (جا 1:3).',
+   'مدار': 'مسار الدوران (جا 1:6).',
+   'يعنوا': 'يهتمّوا ويشغلوا أنفسهم (جا 1:13).',
+   'قبض الريح': 'مطاردة ما لا يُمسك (جا 1:14).',
+   'المغارس': 'أماكن الغرس (جا 2:6).',
+   'خصوصيات': 'الكنوز الخاصة (جا 2:8).',
+   'تنعمات': 'ملذّات وترف (جا 2:8).',
+   'براعة': 'إتقان ومهارة (جا 2:21).',
+   'التكويم': 'التكدّس (جا 2:26).',
+   'صيانة': 'حفظ (جا 3:6).',
+   'مزية': 'فضل وتفوّق (جا 3:19).',
+   'غبط': 'تمنّى لنفسه ما عند غيره من نعمة (جا 4:2).',
+   'المثلوث': 'المجدول من ثلاث طاقات (جا 4:12).',
+   'وفرة': 'كثرة (جا 5:12).',
+   'يلهي': 'يشغل (جا 5:20).',
+   'وقاية': 'حماية (جا 7:12).',
+   'تسريح': 'إعفاء وإطلاق (جا 8:8).',
+   'التذ': 'استمتع (جا 9:9).',
+   'الخفاف': 'جمع خفيف، أي السريعون (جا 9:11).',
+   'العرض': 'ما يقع بالمصادفة (جا 9:11).',
+   'كال': 'غير حادّ (جا 10:10).',
+   'ينحط': 'يهبط ويسقط (جا 10:18).',
+   'الحبلى': 'الحامل (جا 11:5).',
+   'حداثة': 'صغر السن (جا 11:9).',
+   'الدينونة': 'الحكم والمحاكمة (جا 11:9).',
+   'الطحانات': 'جمع طاحنة (الأسنان مجازًا) (جا 12:3).',
+   'النواظر': 'العيون (جا 12:3).',
+   'ينفصم': 'ينقطع (جا 12:6).',
+   'الدولاب': 'عجلة رفع الماء (جا 12:6).',
+   'أتقن': 'أحكم وأجاد (جا 12:9).',
   };
 
   /**
@@ -18514,6 +18560,38 @@ function showDesignSavePreview(url, name, silent, blob) {
     
       // أيوب + أستير + نحميا + عزرا + ملوك2 + أخبار1/2 — كلمات صعبة
 
+      // كلمات صعبة من سفر الجامعة (فانديك)
+      'الجامعة': 'المتكلّم في جمع الناس (جا 1:1)',
+      'فضل': 'ربح ومنفعة (جا 1:3)',
+      'مدار': 'مسار الدوران (جا 1:6)',
+      'يعنوا': 'يهتمّوا ويشغلوا أنفسهم (جا 1:13)',
+      'قبض الريح': 'مطاردة ما لا يُمسك (جا 1:14)',
+      'المغارس': 'أماكن الغرس (جا 2:6)',
+      'خصوصيات': 'الكنوز الخاصة (جا 2:8)',
+      'تنعمات': 'ملذّات وترف (جا 2:8)',
+      'براعة': 'إتقان ومهارة (جا 2:21)',
+      'التكويم': 'التكدّس (جا 2:26)',
+      'صيانة': 'حفظ (جا 3:6)',
+      'مزية': 'فضل وتفوّق (جا 3:19)',
+      'غبط': 'تمنّى لنفسه ما عند غيره من نعمة (جا 4:2)',
+      'المثلوث': 'المجدول من ثلاث طاقات (جا 4:12)',
+      'وفرة': 'كثرة (جا 5:12)',
+      'يلهي': 'يشغل (جا 5:20)',
+      'وقاية': 'حماية (جا 7:12)',
+      'تسريح': 'إعفاء وإطلاق (جا 8:8)',
+      'التذ': 'استمتع (جا 9:9)',
+      'الخفاف': 'جمع خفيف، أي السريعون (جا 9:11)',
+      'العرض': 'ما يقع بالمصادفة (جا 9:11)',
+      'كال': 'غير حادّ (جا 10:10)',
+      'ينحط': 'يهبط ويسقط (جا 10:18)',
+      'الحبلى': 'الحامل (جا 11:5)',
+      'حداثة': 'صغر السن (جا 11:9)',
+      'الدينونة': 'الحكم والمحاكمة (جا 11:9)',
+      'الطحانات': 'جمع طاحنة (الأسنان مجازًا) (جا 12:3)',
+      'النواظر': 'العيون (جا 12:3)',
+      'ينفصم': 'ينقطع (جا 12:6)',
+      'الدولاب': 'عجلة رفع الماء (جا 12:6)',
+      'أتقن': 'أحكم وأجاد (جا 12:9)',
       // كلمات صعبة من سفر الأمثال (فانديك)
       'الأَدَب': 'التأديب والتهذيب (أم 1:2)',
       'تَدْبِير': 'حسن التصرف (أم 1:4)',

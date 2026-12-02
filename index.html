@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-app-ver="464" lang="ar" dir="rtl">
+<html data-app-ver="465" lang="ar" dir="rtl">
 <head>
 <script>window.KH_NATIVE = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());</script>
   <meta charset="UTF-8">
@@ -15179,40 +15179,63 @@ const VERSE_BG_COUNT = 68;
     aiGalleryLocalImage(g, i, function (img) { aiGalleryFinish(g, i, img, true); done(); });
    };
    if (g.offline || !TAFSIR_WORKER_URL) { useLocal(); return; }
-   var ctrl = new AbortController();
-   var timer = setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 45000);
-   fetch(TAFSIR_WORKER_URL, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ mode: 'image', prompt: v.prompt, seed: g.salt + i * 101 }),
-    signal: ctrl.signal
-   }).then(function (res) {
-    return res.json().catch(function () { return {}; }).then(function (d) { d = d || {}; d.__status = res.status; return d; });
-   }).then(function (data) {
-    clearTimeout(timer);
-    if (typeof data.image !== 'string' || !data.image) {
-     if (!g.reason) g.reason = (data.error ? String(data.error) : ('http_' + data.__status)) + (data.detail ? ' — ' + data.detail : '');
-     throw new Error('no image');
-    }
-    var img = new Image();
-    img.onload = function () { aiGalleryFinish(g, i, img, false); done(); };
-    img.onerror = function () { if (!g.reason) g.reason = 'bad_image'; useLocal(); };
-    img.src = 'data:image/jpeg;base64,' + data.image;
-   }).catch(function (e) {
-    clearTimeout(timer);
-    if (!g.reason) g.reason = (e && e.name === 'AbortError') ? 'timeout' : 'network';
-    useLocal();
-   });
+
+   function tryFetch(attempt) {
+    var ctrl = new AbortController();
+    var timer = setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 70000);
+    fetch(TAFSIR_WORKER_URL, {
+     method: 'POST',
+     headers: { 'Content-Type': 'application/json' },
+     body: JSON.stringify({ mode: 'image', prompt: v.prompt, seed: g.salt + i * 101 + attempt }),
+     signal: ctrl.signal
+    }).then(function (res) {
+     return res.json().catch(function () { return {}; }).then(function (d) { d = d || {}; d.__status = res.status; return d; });
+    }).then(function (data) {
+     clearTimeout(timer);
+     var b64 = data.image || data.data || data.result || '';
+     if (typeof b64 !== 'string' || b64.length < 100) {
+      var why = (data.error ? String(data.error) : ('http_' + data.__status)) + (data.detail ? ' — ' + data.detail : '');
+      if (!g.reason) g.reason = why;
+      // إعادة محاولة مرة واحدة عند الضغط على الحصة/502
+      if (attempt < 1 && (/502|503|429|403|image_unavailable|rate|quota/i.test(why) || data.__status >= 500)) {
+       setTimeout(function () { tryFetch(attempt + 1); }, 1800 + attempt * 1200);
+       return;
+      }
+      throw new Error('no image');
+     }
+     b64 = b64.replace(/^data:image\/\w+;base64,/, '');
+     var img = new Image();
+     img.onload = function () { aiGalleryFinish(g, i, img, false); done(); };
+     img.onerror = function () {
+      // جرّب PNG لو JPEG فشل
+      if (!img._triedPng) {
+       img._triedPng = true;
+       img.src = 'data:image/png;base64,' + b64;
+       return;
+      }
+      if (!g.reason) g.reason = 'bad_image';
+      useLocal();
+     };
+     img.src = 'data:image/jpeg;base64,' + b64;
+    }).catch(function (e) {
+     clearTimeout(timer);
+     if (attempt < 1 && e && e.name !== 'AbortError') {
+      setTimeout(function () { tryFetch(attempt + 1); }, 2000);
+      return;
+     }
+     if (!g.reason) g.reason = (e && e.name === 'AbortError') ? 'timeout' : 'network';
+     useLocal();
+    });
+   }
+   tryFetch(0);
   }
   function aiGalleryRun(g) {
-   var running = 0, next = 0, maxConc = 3;
+   // طلب واحد في كل مرة لتفادي حظر Cloudflare / نفاد الحصة
+   var next = 0;
    function pump() {
-    while (running < maxConc && next < g.variants.length) {
-     (function (idx) {
-      running++;
-      aiGalleryGenOne(g, idx, function () { running--; pump(); });
-     })(next++);
-    }
+    if (next >= g.variants.length) return;
+    var idx = next++;
+    aiGalleryGenOne(g, idx, function () { setTimeout(pump, 600); });
    }
    pump();
   }
@@ -15221,7 +15244,8 @@ const VERSE_BG_COUNT = 68;
    if (/missing_ref_or_verse_text|http_400/.test(r)) return 'السبب: الـ Worker على Cloudflare لسه على نسخة قديمة. حدّثي كوده من ملف worker-khalwaty-tafsir-v5.js ثم Deploy.';
    if (/origin_not_allowed|http_403/.test(r)) return 'السبب: الـ Worker رفض الطلب لأن رابط التطبيق مختلف عن المسموح له.';
    if (r === 'timeout') return 'السبب: التوليد تأخر أكثر من ٤٥ ثانية.';
-   if (/image_unavailable|empty_image|http_502/.test(r)) return 'السبب: Cloudflare لم يولّد الصورة (قد تكون الحصة المجانية اليومية انتهت أو الموديل غير متاح لحسابك). [' + r + ']';
+   if (/image_unavailable|empty_image|http_502|http_503|http_429/.test(r)) return 'السبب: خدمة الصور على Cloudflare مشغولة أو الحصة المجانية خلصت مؤقتًا. التصاميم الجاهزة ظاهرة كبديل، وجرّبي بعد قليل. [' + r + ']';
+   if (/http_403/.test(r)) return 'السبب: Cloudflare رفض الطلبات السريعة المتتالية. انتظري دقيقة وأعيدي المحاولة.';
    return 'السبب: تعذّر الاتصال بالـ Worker (إنترنت ضعيف أو الـ Worker غير مفعّل). [' + (r || 'network') + ']';
   }
   function paintAIGalleryNote(g) {

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-app-ver="465" lang="ar" dir="rtl">
+<html data-app-ver="466" lang="ar" dir="rtl">
 <head>
 <script>window.KH_NATIVE = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());</script>
   <meta charset="UTF-8">
@@ -15433,11 +15433,75 @@ const VERSE_BG_COUNT = 68;
    lines.forEach(function(ln, i) {
     ctx.fillText('\u200F' + ln + '\u200F', cx, startY + 14 + refSize + i * lineH);
    });
-   ctx.font = '14px Cairo, Tahoma, sans-serif';
-   ctx.fillStyle = 'rgba(201,162,39,0.95)';
-   try { drawKhalwatiLogo(ctx, W, H, { size: Math.round(Math.min(W,H)*0.12), margin: 16, alpha: 0.96 }); } catch (eLogo) { ctx.fillText('خلوتي', W / 2, H - 36); }
    ctx.shadowBlur = 0;
-   cb(canvas.toDataURL('image/jpeg', 0.9));
+   // لوجو التطبيق أعلى يمين — ننتظر تحميله قبل إنهاء الصورة
+   function finishCompose() {
+    try {
+     ctx.shadowBlur = 0;
+     cb(canvas.toDataURL('image/jpeg', 0.92));
+    } catch (eCb) {
+     try { cb(canvas.toDataURL('image/png')); } catch (e2) { cb(''); }
+    }
+   }
+   function paintLogoThenFinish(logoImg) {
+    try {
+     var maxSide = Math.round(Math.min(W, H) * 0.12);
+     maxSide = Math.max(40, Math.min(maxSide, 100));
+     var margin = 14;
+     if (logoImg && logoImg.naturalWidth) {
+      var scale = maxSide / Math.max(logoImg.naturalWidth, logoImg.naturalHeight);
+      var lw = Math.round(logoImg.naturalWidth * scale);
+      var lh = Math.round(logoImg.naturalHeight * scale);
+      var x = Math.round(W - lw - margin);
+      var y = Math.round(margin);
+      ctx.save();
+      ctx.globalAlpha = 0.96;
+      try {
+       var lcx = x + lw / 2, lcy = y + lh / 2, lr = Math.max(lw, lh) * 0.55;
+       ctx.beginPath();
+       ctx.arc(lcx, lcy, lr, 0, Math.PI * 2);
+       ctx.fillStyle = 'rgba(255,253,248,0.65)';
+       ctx.fill();
+      } catch (eB) {}
+      ctx.drawImage(logoImg, x, y, lw, lh);
+      ctx.restore();
+     } else {
+      ctx.save();
+      ctx.globalAlpha = 0.92;
+      ctx.fillStyle = 'rgba(62,47,28,0.92)';
+      ctx.font = '700 16px Cairo, Tahoma, sans-serif';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'top';
+      ctx.fillText('خلوتي', W - margin, margin);
+      ctx.restore();
+     }
+    } catch (eLogo) {}
+    finishCompose();
+   }
+   try {
+    if (typeof _khalwatiLogoImg !== 'undefined' && _khalwatiLogoImg && _khalwatiLogoImg.complete && _khalwatiLogoImg.naturalWidth) {
+     paintLogoThenFinish(_khalwatiLogoImg);
+    } else if (typeof getKhalwatiLogoImg === 'function') {
+     getKhalwatiLogoImg(function (img) { paintLogoThenFinish(img); });
+     // حماية: لو التحميل تأخر
+     setTimeout(function () {
+      if (!canvas._logoDone) {
+       canvas._logoDone = true;
+       paintLogoThenFinish(typeof _khalwatiLogoImg !== 'undefined' ? _khalwatiLogoImg : null);
+      }
+     }, 1200);
+     var _orig = paintLogoThenFinish;
+     paintLogoThenFinish = function (img) {
+      if (canvas._logoDone) return;
+      canvas._logoDone = true;
+      _orig(img);
+     };
+    } else {
+     paintLogoThenFinish(null);
+    }
+   } catch (eAll) {
+    paintLogoThenFinish(null);
+   }
   }
 
   function renderAIDesignFallback(ref, txt, salt) {
@@ -25446,7 +25510,7 @@ function playProgressFinalVideo() {
   
   // ترقية هادئة للكاش دون ريستارت متكرر
   (function forceUpgradeCache() {
-   var APP_VER = '449';
+   var APP_VER = '466';
    var KEY = 'khalwati_force_v' + APP_VER;
    var htmlVer = (document.documentElement.getAttribute('data-app-ver') || '').trim();
 

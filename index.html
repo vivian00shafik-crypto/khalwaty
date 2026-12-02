@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-app-ver="466" lang="ar" dir="rtl">
+<html data-app-ver="467" lang="ar" dir="rtl">
 <head>
 <script>window.KH_NATIVE = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());</script>
   <meta charset="UTF-8">
@@ -15434,74 +15434,58 @@ const VERSE_BG_COUNT = 68;
     ctx.fillText('\u200F' + ln + '\u200F', cx, startY + 14 + refSize + i * lineH);
    });
    ctx.shadowBlur = 0;
-   // لوجو التطبيق أعلى يمين — ننتظر تحميله قبل إنهاء الصورة
+   // لوجو التطبيق كامل أعلى يمين (صورة اللوجو وليس مجرد الاسم)
    function finishCompose() {
-    try {
-     ctx.shadowBlur = 0;
-     cb(canvas.toDataURL('image/jpeg', 0.92));
-    } catch (eCb) {
-     try { cb(canvas.toDataURL('image/png')); } catch (e2) { cb(''); }
-    }
+    try { cb(canvas.toDataURL('image/jpeg', 0.92)); }
+    catch (e1) { try { cb(canvas.toDataURL('image/png')); } catch (e2) { cb(''); } }
    }
-   function paintLogoThenFinish(logoImg) {
+   function drawFullLogo(logoImg) {
+    var maxSide = Math.round(Math.min(W, H) * 0.13);
+    maxSide = Math.max(48, Math.min(maxSide, 110));
+    var margin = 14;
     try {
-     var maxSide = Math.round(Math.min(W, H) * 0.12);
-     maxSide = Math.max(40, Math.min(maxSide, 100));
-     var margin = 14;
-     if (logoImg && logoImg.naturalWidth) {
-      var scale = maxSide / Math.max(logoImg.naturalWidth, logoImg.naturalHeight);
-      var lw = Math.round(logoImg.naturalWidth * scale);
-      var lh = Math.round(logoImg.naturalHeight * scale);
+     if (logoImg && (logoImg.naturalWidth || logoImg.width)) {
+      var iw = logoImg.naturalWidth || logoImg.width;
+      var ih = logoImg.naturalHeight || logoImg.height;
+      var scale = maxSide / Math.max(iw, ih);
+      var lw = Math.round(iw * scale);
+      var lh = Math.round(ih * scale);
       var x = Math.round(W - lw - margin);
       var y = Math.round(margin);
       ctx.save();
-      ctx.globalAlpha = 0.96;
-      try {
-       var lcx = x + lw / 2, lcy = y + lh / 2, lr = Math.max(lw, lh) * 0.55;
-       ctx.beginPath();
-       ctx.arc(lcx, lcy, lr, 0, Math.PI * 2);
-       ctx.fillStyle = 'rgba(255,253,248,0.65)';
-       ctx.fill();
-      } catch (eB) {}
+      ctx.globalAlpha = 0.98;
+      var lcx = x + lw / 2, lcy = y + lh / 2, lr = Math.max(lw, lh) * 0.58;
+      ctx.beginPath();
+      ctx.arc(lcx, lcy, lr, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,253,248,0.72)';
+      ctx.fill();
       ctx.drawImage(logoImg, x, y, lw, lh);
       ctx.restore();
-     } else {
-      ctx.save();
-      ctx.globalAlpha = 0.92;
-      ctx.fillStyle = 'rgba(62,47,28,0.92)';
-      ctx.font = '700 16px Cairo, Tahoma, sans-serif';
-      ctx.textAlign = 'right';
-      ctx.textBaseline = 'top';
-      ctx.fillText('خلوتي', W - margin, margin);
-      ctx.restore();
+      return true;
      }
-    } catch (eLogo) {}
-    finishCompose();
+    } catch (e) {}
+    return false;
    }
-   try {
-    if (typeof _khalwatiLogoImg !== 'undefined' && _khalwatiLogoImg && _khalwatiLogoImg.complete && _khalwatiLogoImg.naturalWidth) {
-     paintLogoThenFinish(_khalwatiLogoImg);
-    } else if (typeof getKhalwatiLogoImg === 'function') {
-     getKhalwatiLogoImg(function (img) { paintLogoThenFinish(img); });
-     // حماية: لو التحميل تأخر
-     setTimeout(function () {
-      if (!canvas._logoDone) {
-       canvas._logoDone = true;
-       paintLogoThenFinish(typeof _khalwatiLogoImg !== 'undefined' ? _khalwatiLogoImg : null);
-      }
-     }, 1200);
-     var _orig = paintLogoThenFinish;
-     paintLogoThenFinish = function (img) {
-      if (canvas._logoDone) return;
-      canvas._logoDone = true;
-      _orig(img);
-     };
-    } else {
-     paintLogoThenFinish(null);
+   function loadAndDrawLogo() {
+    if (typeof _khalwatiLogoImg !== 'undefined' && _khalwatiLogoImg && (_khalwatiLogoImg.naturalWidth || _khalwatiLogoImg.width)) {
+     if (drawFullLogo(_khalwatiLogoImg)) { finishCompose(); return; }
     }
-   } catch (eAll) {
-    paintLogoThenFinish(null);
+    var dataUrl = (typeof KHALWATI_LOGO_DATA === 'string' && KHALWATI_LOGO_DATA.indexOf('data:image') === 0) ? KHALWATI_LOGO_DATA : '';
+    if (!dataUrl) { finishCompose(); return; }
+    var im = new Image();
+    var done = false;
+    function once(img) {
+     if (done) return;
+     done = true;
+     drawFullLogo(img);
+     finishCompose();
+    }
+    im.onload = function () { try { _khalwatiLogoImg = im; } catch (e) {} once(im); };
+    im.onerror = function () { once(null); };
+    im.src = dataUrl;
+    setTimeout(function () { once(im.complete && (im.naturalWidth || im.width) ? im : null); }, 1500);
    }
+   loadAndDrawLogo();
   }
 
   function renderAIDesignFallback(ref, txt, salt) {
@@ -18648,6 +18632,55 @@ function showDesignSavePreview(url, name, silent, blob) {
     
       // أيوب + أستير + نحميا + عزرا + ملوك2 + أخبار1/2 — كلمات صعبة
 
+      // كلمات صعبة من سفر نشيد الأنشاد (فانديك)
+      'مهراق': 'مسكوب (نش 1:3)',
+      'الحجال': 'غرف العرائس (نش 1:4)',
+      'لوح': 'غيّر لون الجلد بالشمس (نش 1:6)',
+      'مقنعة': 'مغطّاة الوجه (نش 1:7)',
+      'سموط': 'عقود صغيرة (نش 1:10)',
+      'وجنة': 'الخدّ (نش 1:10)',
+      'جمان': 'حبات فضية كاللؤلؤ (نش 1:11)',
+      'ناردين': 'طيب عطري (نش 1:12)',
+      'الحناء': 'شجر عطري زهره أبيض (نش 1:14)',
+      'النرجس': 'زهر عطري (نش 2:1)',
+      'تفاح': 'ثمر معروف (نش 2:3)',
+      'الغفر': 'ولد الوعل (نش 2:9)',
+      'يوصوص': 'يختلس النظر (نش 2:9)',
+      'القضب': 'تقليم الأغصان (نش 2:12)',
+      'الفج': 'تين لم ينضج بعد (نش 2:13)',
+      'المحاجئ': 'شقوق الصخر (نش 2:14)',
+      'نوار': 'زهر الشجر (نش 2:15)',
+      'يفيح': 'ينتشر ويتنفّس (نش 2:17)',
+      'بودرة': 'مسحوق عطري (نش 3:6)',
+      'تخت': 'سرير الملك أو عرشه (نش 3:7)',
+      'مرصوف': 'مفروش ومبلّط (نش 3:10)',
+      'نقاب': 'غطاء الوجه (نش 4:1)',
+      'الجزائز': 'الغنم المجزوزة الصوف (نش 4:2)',
+      'متئم': 'ولدت توأمين (نش 4:2)',
+      'فلقة': 'قطعة شُقّت من الشيء (نش 4:3)',
+      'الخشف': 'ولد الظبية (نش 4:5)',
+      'عيبة': 'عيب (نش 4:7)',
+      'نمور': 'جمع نمر (نش 4:8)',
+      'كركم': 'نبات عطري أصفر (نش 4:14)',
+      'قصص': 'جمع قُصّة، أي خصلات الشعر (نش 5:2)',
+      'مقبض': 'موضع الإمساك (نش 5:5)',
+      'إدبار': 'ذهاب وانصراف (نش 5:6)',
+      'إزار': 'ثوب يُلتفّ به (نش 5:7)',
+      'معلم': 'بارز مميّز (نش 5:10)',
+      'مسترسلة': 'ممتدة بانسدال (نش 5:11)',
+      'خميلة': 'أرض مكسوّة بالأشجار والعشب (نش 5:13)',
+      'الرياحين': 'جمع ريحان، نبات عطري (نش 5:13)',
+      'الزبرجد': 'حجر كريم أخضر (نش 5:14)',
+      'اللازورد': 'حجر كريم أزرق (نش 5:14)',
+      'طلعة': 'الهيئة والمظهر (نش 5:15)',
+      'ألوية': 'جمع لواء، أي رايات (نش 6:4)',
+      'الجوز': 'ثمر ذو قشرة صلبة (نش 6:11)',
+      'صبرة': 'كومة من الطعام (نش 7:2)',
+      'عذق': 'غصن النخل بثمره (نش 7:8)',
+      'الكمام': 'غلاف البرعم (نش 7:12)',
+      'سلاف': 'أفضل عصير يُعصر (نش 8:2)',
+      'ناطر': 'حارس (نش 8:11)',
+      // تأكيد كلمات سفر الجامعة
       // كلمات صعبة من سفر الجامعة (فانديك)
       'الجامعة': 'المتكلّم في جمع الناس (جا 1:1)',
       'فضل': 'ربح ومنفعة (جا 1:3)',
@@ -25510,7 +25543,7 @@ function playProgressFinalVideo() {
   
   // ترقية هادئة للكاش دون ريستارت متكرر
   (function forceUpgradeCache() {
-   var APP_VER = '466';
+   var APP_VER = '467';
    var KEY = 'khalwati_force_v' + APP_VER;
    var htmlVer = (document.documentElement.getAttribute('data-app-ver') || '').trim();
 

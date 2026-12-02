@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-app-ver="468" lang="ar" dir="rtl">
+<html data-app-ver="469" lang="ar" dir="rtl">
 <head>
 <script>window.KH_NATIVE = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());</script>
   <meta charset="UTF-8">
@@ -9881,7 +9881,7 @@ function khRunChapterAi(book, ch, verses, body, out) {
           var all = done.join('\n\n');
           if (all.length < 80) { fail('التفسير الراجع قصير جدًا.'); return; }
           all += '\n\n— الشرح أعلاه مولَّد بالذكاء الاصطناعي؛ رجّعي للتفاسير الآبائية للتأكد.' + (oldWorker ? '\n⚠️ الـ Worker لسه نسخة قديمة — حدّثيه بـ worker-chapter.js لتفسير أدق.' : '');
-          out.textContent = (typeof cleanTafsirArabic==='function' ? cleanTafsirArabic(all) : all);
+          all = (typeof enrichTafsirHardWords==='function' ? enrichTafsirHardWords(all, verses) : all); out.textContent = (typeof cleanTafsirArabic==='function' ? cleanTafsirArabic(all) : all);
           try { window._lastTafsir = { ref: ref, content: all }; } catch (e1) {}
           try { if (typeof ensureBcTafsirActions==='function') ensureBcTafsirActions(book, ch, all); } catch (eAct) {}
           return;
@@ -15434,121 +15434,103 @@ const VERSE_BG_COUNT = 68;
     ctx.fillText('\u200F' + ln + '\u200F', cx, startY + 14 + refSize + i * lineH);
    });
    ctx.shadowBlur = 0;
-   // لوجو التطبيق أعلى يمين — صورة كاملة، مع ختم احتياطي لو فشل التحميل
+   // لوجو التطبيق الأصلي فقط — أعلى يمين
    function finishCompose() {
     try { cb(canvas.toDataURL('image/jpeg', 0.92)); }
     catch (e1) { try { cb(canvas.toDataURL('image/png')); } catch (e2) { cb(''); } }
    }
-   function drawSealFallback(maxSide, margin) {
-    var s = maxSide;
-    var x = W - s - margin;
-    var y = margin;
-    var cx = x + s / 2, cy = y + s / 2, r = s / 2 - 2;
-    ctx.save();
-    // دائرة كريمية
-    ctx.beginPath();
-    ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    ctx.fillStyle = '#FBF5E7';
-    ctx.fill();
-    ctx.lineWidth = Math.max(2, s * 0.045);
-    ctx.strokeStyle = '#C9A046';
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(cx, cy, r - s * 0.08, 0, Math.PI * 2);
-    ctx.strokeStyle = '#9C7A2E';
-    ctx.lineWidth = Math.max(1, s * 0.02);
-    ctx.stroke();
-    // صليب ذهبي
-    ctx.strokeStyle = '#C9A046';
-    ctx.lineWidth = Math.max(2, s * 0.06);
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(cx, cy - s * 0.22);
-    ctx.lineTo(cx, cy + s * 0.18);
-    ctx.moveTo(cx - s * 0.14, cy - s * 0.06);
-    ctx.lineTo(cx + s * 0.14, cy - s * 0.06);
-    ctx.stroke();
-    // اسم التطبيق
-    ctx.fillStyle = '#2E2A22';
-    ctx.font = '700 ' + Math.max(9, Math.round(s * 0.16)) + 'px Cairo, Tahoma, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('خلوتي', cx, cy + s * 0.32);
-    ctx.restore();
-   }
-   function drawFullLogo(logoImg) {
+   function paintAppLogo(logoImg) {
     var maxSide = Math.round(Math.min(W, H) * 0.14);
     maxSide = Math.max(56, Math.min(maxSide, 120));
     var margin = 12;
+    if (!logoImg) return false;
+    var iw = logoImg.naturalWidth || logoImg.width || 0;
+    var ih = logoImg.naturalHeight || logoImg.height || 0;
+    if (iw < 8 || ih < 8) return false;
     try {
-     if (logoImg && (logoImg.naturalWidth || logoImg.width) > 0) {
-      var iw = logoImg.naturalWidth || logoImg.width;
-      var ih = logoImg.naturalHeight || logoImg.height;
-      if (iw > 0 && ih > 0) {
-       var sc = maxSide / Math.max(iw, ih);
-       var lw = Math.round(iw * sc);
-       var lh = Math.round(ih * sc);
-       var x = Math.round(W - lw - margin);
-       var y = Math.round(margin);
-       ctx.save();
-       // خلفية دائرية فاتحة
-       var lcx = x + lw / 2, lcy = y + lh / 2, lr = Math.max(lw, lh) * 0.56;
-       ctx.beginPath();
-       ctx.arc(lcx, lcy, lr, 0, Math.PI * 2);
-       ctx.fillStyle = 'rgba(251,245,231,0.88)';
-       ctx.fill();
-       ctx.globalAlpha = 1;
-       ctx.drawImage(logoImg, x, y, lw, lh);
-       ctx.restore();
-       return true;
+      var sc = maxSide / Math.max(iw, ih);
+      var lw = Math.round(iw * sc);
+      var lh = Math.round(ih * sc);
+      var x = Math.round(W - lw - margin);
+      var y = Math.round(margin);
+      ctx.save();
+      ctx.globalAlpha = 1;
+      // هالة خفيفة خلف اللوجو
+      var lcx = x + lw / 2, lcy = y + lh / 2, lr = Math.max(lw, lh) * 0.56;
+      ctx.beginPath();
+      ctx.arc(lcx, lcy, lr, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(251,245,231,0.9)';
+      ctx.fill();
+      ctx.drawImage(logoImg, x, y, lw, lh);
+      ctx.restore();
+      return true;
+    } catch (e) { return false; }
+  }
+   function loadAppLogo(cbLogo) {
+    try {
+      if (window._khalwatiLogoImg && window._khalwatiLogoImg.complete && (window._khalwatiLogoImg.naturalWidth || 0) > 10) {
+        cbLogo(window._khalwatiLogoImg); return;
       }
-     }
-    } catch (e) {}
-    drawSealFallback(maxSide, margin);
-    return false;
-   }
-   function loadAndDrawLogo() {
+    } catch (e0) {}
+    try {
+      if (typeof _khalwatiLogoImg !== 'undefined' && _khalwatiLogoImg && _khalwatiLogoImg.complete && (_khalwatiLogoImg.naturalWidth || 0) > 10) {
+        cbLogo(_khalwatiLogoImg); return;
+      }
+    } catch (e1) {}
     var dataUrl = '';
     try {
-     if (typeof KHALWATI_LOGO_DATA === 'string' && KHALWATI_LOGO_DATA.indexOf('data:image') === 0)
-       dataUrl = KHALWATI_LOGO_DATA;
-    } catch (eD) {}
-    // لو فيه صورة جاهزة سليمة استخدمها فورًا
-    try {
-     if (typeof _khalwatiLogoImg !== 'undefined' && _khalwatiLogoImg &&
-         _khalwatiLogoImg.complete && (_khalwatiLogoImg.naturalWidth || 0) > 10) {
-      drawFullLogo(_khalwatiLogoImg);
-      finishCompose();
-      return;
-     }
-    } catch (eC) {}
-    if (!dataUrl) {
-     drawFullLogo(null);
-     finishCompose();
-     return;
-    }
-    var im = new Image();
+      if (typeof KHALWATI_LOGO_DATA === 'string' && KHALWATI_LOGO_DATA.indexOf('data:image') === 0) dataUrl = KHALWATI_LOGO_DATA;
+    } catch (e2) {}
+    if (!dataUrl) { cbLogo(null); return; }
+    // fetch blob ثم image — أوثق على أندرويد من Image.src الطويل
     var finished = false;
     function done(img) {
-     if (finished) return;
-     finished = true;
-     try { if (img && (img.naturalWidth || 0) > 10) _khalwatiLogoImg = img; } catch (e) {}
-     drawFullLogo(img && (img.naturalWidth || 0) > 10 ? img : null);
-     finishCompose();
+      if (finished) return;
+      finished = true;
+      if (img && (img.naturalWidth || img.width || 0) > 10) {
+        try { window._khalwatiLogoImg = img; _khalwatiLogoImg = img; } catch (e) {}
+      }
+      cbLogo(img);
     }
-    im.onload = function () { done(im); };
-    im.onerror = function () { done(null); };
-    try { im.src = dataUrl; } catch (eS) { done(null); return; }
-    // لو المتصفح اعتبرها محمّلة فورًا
-    if (im.complete && (im.naturalWidth || 0) > 10) {
-      done(im);
-      return;
+    try {
+      fetch(dataUrl).then(function (r) { return r.blob(); }).then(function (blob) {
+        if (typeof createImageBitmap === 'function') {
+          return createImageBitmap(blob).then(function (bmp) {
+            // حول Bitmap إلى Image عبر canvas مؤقت إن لزم
+            try {
+              var c2 = document.createElement('canvas');
+              c2.width = bmp.width; c2.height = bmp.height;
+              c2.getContext('2d').drawImage(bmp, 0, 0);
+              var im = new Image();
+              im.onload = function () { done(im); };
+              im.onerror = function () { done(bmp); };
+              im.src = c2.toDataURL('image/png');
+            } catch (eB) { done(bmp); }
+          });
+        }
+        var url = URL.createObjectURL(blob);
+        var im = new Image();
+        im.onload = function () { try { URL.revokeObjectURL(url); } catch (e) {} done(im); };
+        im.onerror = function () { try { URL.revokeObjectURL(url); } catch (e) {} done(null); };
+        im.src = url;
+      }).catch(function () {
+        var im = new Image();
+        im.onload = function () { done(im); };
+        im.onerror = function () { done(null); };
+        im.src = dataUrl;
+      });
+    } catch (e3) {
+      var im2 = new Image();
+      im2.onload = function () { done(im2); };
+      im2.onerror = function () { done(null); };
+      im2.src = dataUrl;
     }
-    setTimeout(function () {
-      if (!finished) done(im.complete && (im.naturalWidth || 0) > 10 ? im : null);
-    }, 2500);
+    setTimeout(function () { if (!finished) done(null); }, 4000);
    }
-   loadAndDrawLogo();
+   loadAppLogo(function (logoImg) {
+     paintAppLogo(logoImg);
+     finishCompose();
+   });
   }
 
   function renderAIDesignFallback(ref, txt, salt) {
@@ -19533,32 +19515,89 @@ function showDesignSavePreview(url, name, silent, blob) {
     'إذا احتجت مصطلحًا لاهوتيًا فعبّر عنه بالعربية فقط دون كتابة أجنبية بين الأقواس.'
   ].join(' ');
 
-  function buildChapterLexiconAssist(versesArr) {
+    function buildChapterLexiconAssist(versesArr) {
     var out = [];
     var seen = {};
-    var src = null;
-    try { if (typeof BIBLE_LEXICON === 'object') src = BIBLE_LEXICON; } catch (e) {}
-    if (!src) return out;
-    var text = (versesArr || []).map(function (v) { return String(v || ''); }).join(' ');
+    var sources = [];
+    try { if (typeof SIMPLE_BIBLE_HINTS === 'object' && SIMPLE_BIBLE_HINTS) sources.push(SIMPLE_BIBLE_HINTS); } catch (e0) {}
+    try { if (typeof BIBLE_LEXICON === 'object' && BIBLE_LEXICON) sources.push(BIBLE_LEXICON); } catch (e1) {}
+    if (!sources.length) return out;
+    var text = '';
+    if (typeof versesArr === 'string') text = versesArr;
+    else if (Array.isArray(versesArr)) text = versesArr.map(function (v) {
+      if (v && typeof v === 'object') return String(v.text || v.verse || v.t || '');
+      return String(v || '');
+    }).join(' ');
+    else text = String(versesArr || '');
     var plain = text;
     try { if (typeof stripTashkeel === 'function') plain = stripTashkeel(text); } catch (e2) {}
+    try { if (typeof khStripTashkeel === 'function') plain = khStripTashkeel(plain); } catch (e2b) {}
     plain = String(plain).replace(/[^\u0600-\u06FF\s]/g, ' ');
-    var keys = Object.keys(src).sort(function (a, b) { return b.length - a.length; });
-    for (var i = 0; i < keys.length && out.length < 20; i++) {
-      var k = keys[i];
-      var kk = k;
-      try { if (typeof stripTashkeel === 'function') kk = stripTashkeel(k); } catch (e3) {}
-      if (!kk || kk.length < 3 || seen[kk]) continue;
-      if (plain.indexOf(kk) === -1) continue;
-      var m = String(src[k] || '');
-      if (/استغراق|أفراد الجنس/.test(m)) continue;
-      seen[kk] = 1;
-      out.push({ word: k, meaning: m.replace(/\s*\(\d+:\d+\)\s*$/, '').trim() });
+    function addFrom(src) {
+      var keys = Object.keys(src || {}).sort(function (a, b) { return b.length - a.length; });
+      for (var i = 0; i < keys.length && out.length < 28; i++) {
+        var k = keys[i];
+        var kk = k;
+        try { if (typeof stripTashkeel === 'function') kk = stripTashkeel(k); } catch (e3) {}
+        try { if (typeof khStripTashkeel === 'function') kk = khStripTashkeel(kk); } catch (e3b) {}
+        kk = String(kk || '').replace(/^ال/, '');
+        if (!kk || kk.length < 2 || seen[kk]) continue;
+        // مطابقة مرنة
+        if (plain.indexOf(kk) === -1 && plain.indexOf(String(k)) === -1) continue;
+        var m = String(src[k] || '').trim();
+        if (!m || m.length < 2) continue;
+        if (/استغراق|أفراد الجنس/.test(m)) continue;
+        seen[kk] = 1;
+        m = m.replace(/\s*\([^)]*\d+:\d+[^)]*\)\s*$/, '').trim();
+        out.push({ word: k, meaning: m });
+      }
     }
+    sources.forEach(addFrom);
     return out;
   }
 
-  function cleanTafsirArabic(s) {
+  /** بعد التفسير: إكمال معاني الكلمات الصعبة من القاموس إن نقصت */
+  function enrichTafsirHardWords(tafsirText, versesArr) {
+    try {
+      var t = String(tafsirText || '');
+      var lex = buildChapterLexiconAssist(versesArr || '');
+      if (!lex.length) return t;
+      // ابنِ قسم معاني من القاموس
+      var lines = lex.slice(0, 20).map(function (it) {
+        return '• ' + it.word + ': ' + it.meaning;
+      });
+      var block = '\n\nالكلمات الصعبة ومعانيها:\n' + lines.join('\n');
+      // لو التفسير فيه قسم كلمات صعبة فاضي أو بلا معاني، نضيف القسم
+      var hasSection = /الكلمات\s*الصعبة/.test(t);
+      var hasMeanings = hasSection && (/الكلمات\s*الصعبة[^\n]*\n(?:.*[:：].*)/.test(t) || /•/.test(t.split(/الكلمات\s*الصعبة/)[1] || ''));
+      if (!hasSection) {
+        return t + block;
+      }
+      // إن القسم موجود لكن قصير جدًا أو بلا شروح
+      var parts = t.split(/(الكلمات\s*الصعبة[^\n]*)/);
+      if (parts.length >= 3) {
+        var after = parts[2] || '';
+        // خذ حتى العنوان التالي أو نهاية المقطع
+        var mNext = after.search(/\n\s*(?:-|–|—)?\s*(?:المعنى الروحي|الرموز|الدروس|###|##)/);
+        var sectionBody = mNext >= 0 ? after.slice(0, mNext) : after.slice(0, 400);
+        var meaningful = (sectionBody.match(/[:：]/g) || []).length >= 1 || (sectionBody.match(/•/g) || []).length >= 1;
+        if (!meaningful || sectionBody.replace(/\s+/g, '').length < 12) {
+          if (mNext >= 0) {
+            return parts[0] + parts[1] + '\n' + lines.join('\n') + after.slice(mNext);
+          }
+          return parts[0] + parts[1] + '\n' + lines.join('\n') + after;
+        }
+      }
+      // إن لم تُذكر كلمات من القاموس في النص، ألحق القسم في النهاية
+      var missing = lex.filter(function (it) { return t.indexOf(it.word) === -1; });
+      if (missing.length >= 3 && t.indexOf('الكلمات الصعبة ومعانيها') === -1) {
+        return t + block;
+      }
+      return t;
+    } catch (e) { return tafsirText; }
+  }
+
+    function cleanTafsirArabic(s) {
     s = String(s || '');
     // إزالة عناوين الماركداون والتنسيق
     s = s.replace(/^#{1,6}\s*/gm, '');
@@ -25618,7 +25657,7 @@ function playProgressFinalVideo() {
   
   // ترقية هادئة للكاش دون ريستارت متكرر
   (function forceUpgradeCache() {
-   var APP_VER = '468';
+   var APP_VER = '469';
    var KEY = 'khalwati_force_v' + APP_VER;
    var htmlVer = (document.documentElement.getAttribute('data-app-ver') || '').trim();
 

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-app-ver="476" lang="ar" dir="rtl">
+<html data-app-ver="477" lang="ar" dir="rtl">
 <head>
 <script>window.KH_NATIVE = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());</script>
   <meta charset="UTF-8">
@@ -9837,11 +9837,11 @@ function onPrepareImageSelected(idx, input) {
 
     function khChunkChapter(verses) {
       var parts = [], cur = [], raw = [], len = 0, from = 1;
-      // أجزاء أكبر قليلًا لتقليل التقطيع مع الإبقاء على جودة الشرح
+      // أجزاء أصغر = احتمال أعلى إن النموذج يكمّل كل آية في الجزء
       verses.forEach(function (t, i) {
         var line = '(' + (i + 1) + ') ' + t;
-        if (cur.length && (len + line.length > 2200 || cur.length >= 20)) {
-          parts.push({ from: from, to: i, lines: cur, raw: raw });
+        if (cur.length && (len + line.length > 1500 || cur.length >= 10)) {
+          parts.push({ from: from, to: i, lines: cur.slice(), raw: raw.slice() });
           cur = []; raw = []; len = 0; from = i + 1;
         }
         cur.push(line); raw.push(t); len += line.length;
@@ -9964,78 +9964,140 @@ function onPrepareImageSelected(idx, input) {
 
 function khRunChapterAi(book, ch, verses, body, out) {
       if (!out || typeof TAFSIR_WORKER_URL === 'undefined' || !TAFSIR_WORKER_URL) return;
-      var ref = (book + ' ' + ch).trim(), parts = khChunkChapter(verses), done = [], oldWorker = false;
+      var ref = (book + ' ' + ch).trim();
+      var parts = khChunkChapter(verses);
+      var done = [];
+      var oldWorker = false;
+      var coveredTo = 0;
+      var totalV = verses.length | 0;
+
       function fail(msg) {
         out.textContent = (done.length ? done.join('\n\n') : body) + '\n\n⚠️ ' + msg + (done.length ? ' (المعروض أعلاه جزء من التفسير)' : ' (المعروض الشرح المحلي من التطبيق)');
+        try { if (typeof ensureBcTafsirActions==='function') ensureBcTafsirActions(book, ch, out.textContent); } catch (eF) {}
       }
+
+      function finishAll() {
+        var all = done.join('\n\n');
+        if (all.length < 80) { fail('التفسير الراجع قصير جدًا.'); return; }
+        if (coveredTo < totalV) {
+          all += '\n\n⚠️ ملاحظة: تم تفسير الآيات حتى ' + coveredTo + ' من ' + totalV + '. أعيدي المحاولة لتكملة الباقي إن لزم.';
+        } else {
+          all += '\n\n✓ اكتمل تفسير الإصحاح (' + totalV + ' آية).\n— الشرح أعلاه مولَّد بالذكاء الاصطناعي؛ رجّعي للتفاسير الآبائية للتأكد.';
+        }
+        if (oldWorker) all += '\n⚠️ الـ Worker قد يكون نسخة قديمة — حدّثيه لآخر إصدار.';
+        all = (typeof enrichTafsirHardWords==='function' ? enrichTafsirHardWords(all, verses) : all);
+        out.textContent = (typeof cleanTafsirArabic==='function' ? cleanTafsirArabic(all) : all);
+        try { window._lastTafsir = { ref: ref, content: all }; } catch (e1) {}
+        try { if (typeof ensureBcTafsirActions==='function') ensureBcTafsirActions(book, ch, all); } catch (eAct) {}
+      }
+
+      function buildPayload(p, partNum, totalParts) {
+        var lex = [];
+        try { lex = buildChapterLexiconAssist(p.raw); } catch (e2) {}
+        return {
+          mode: 'chapter', chapter: true, ref: ref, book: book, chapterNumber: ch,
+          verseText: p.lines.join('\n'), verseCount: totalV, fromVerse: p.from, toVerse: p.to,
+          part: partNum, totalParts: totalParts,
+          previousSummary: done.length ? String(done[done.length - 1] || '').slice(-500) : '',
+          lexiconAssist: lex, tradition: 'coptic_orthodox', lang: 'ar',
+          language: 'ar', arabicOnly: true,
+          forceRefresh: false,
+          systemPrompt: (typeof KHALWATI_TAFSIR_SYSTEM_PROMPT !== 'undefined' ? KHALWATI_TAFSIR_SYSTEM_PROMPT : '') +
+            ' أخرج النص كاملاً بالعربية. غطِّ كل آية من ' + p.from + ' إلى ' + p.to + ' دون تخطي. اذكر أرقام الآيات في عناوين المقاطع.'
+        };
+      }
+
+      function runPart(p, partNum, totalParts, attempt, cb) {
+        attempt = attempt || 0;
+        var payload = buildPayload(p, partNum, totalParts);
+        if (attempt > 0) payload.forceRefresh = true;
+        var ctrl = new AbortController();
+        var tm = setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 150000);
+        out.textContent = (done.length ? done.join('\n\n') + '\n\n' : '') +
+          '⏳ جارٍ تفسير الآيات ' + p.from + '–' + p.to + ' (مقطع ' + partNum + ' من ' + totalParts + ')' +
+          (attempt ? ' · إعادة محاولة…' : '…');
+        fetch(TAFSIR_WORKER_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+          signal: ctrl.signal
+        })
+          .then(function (r) {
+            return r.json().catch(function () { return {}; }).then(function (j) {
+              j = j || {}; j.__st = r.status; return j;
+            });
+          })
+          .then(function (j) {
+            clearTimeout(tm);
+            var t = String(j.tafsir || j.text || j.content || j.result || '').trim();
+            if (!t || j.ok === false || j.error) {
+              if (attempt < 2) { runPart(p, partNum, totalParts, attempt + 1, cb); return; }
+              cb(new Error(khChapterErr(j, j.__st)), null);
+              return;
+            }
+            if (j.mode && j.mode !== 'chapter') oldWorker = true;
+            var minLen = Math.max(120, (p.raw && p.raw.length ? p.raw.length : 4) * 28);
+            if (t.length < minLen && attempt < 2) {
+              runPart(p, partNum, totalParts, attempt + 1, cb);
+              return;
+            }
+            var cleaned = typeof cleanTafsirArabic === 'function' ? cleanTafsirArabic(t) : t;
+            cleaned = '—— آيات ' + p.from + ' إلى ' + p.to + ' ——\n' + cleaned;
+            cb(null, cleaned, p.to);
+          })
+          .catch(function (e) {
+            clearTimeout(tm);
+            if (attempt < 2) { runPart(p, partNum, totalParts, attempt + 1, cb); return; }
+            cb(e, null);
+          });
+      }
+
       function step(i) {
         if (i >= parts.length) {
-          var all = done.join('\n\n');
-          if (all.length < 80) { fail('التفسير الراجع قصير جدًا.'); return; }
-          all += '\n\n— الشرح أعلاه مولَّد بالذكاء الاصطناعي؛ رجّعي للتفاسير الآبائية للتأكد.' + (oldWorker ? '\n⚠️ الـ Worker لسه نسخة قديمة — حدّثيه بـ worker-chapter.js لتفسير أدق.' : '');
-          all = (typeof enrichTafsirHardWords==='function' ? enrichTafsirHardWords(all, verses) : all); out.textContent = (typeof cleanTafsirArabic==='function' ? cleanTafsirArabic(all) : all);
-          try { window._lastTafsir = { ref: ref, content: all }; } catch (e1) {}
-          try { if (typeof ensureBcTafsirActions==='function') ensureBcTafsirActions(book, ch, all); } catch (eAct) {}
+          // استكمال أي آيات متبقية لم تُغطَّ
+          if (coveredTo < totalV) {
+            var restFrom = coveredTo + 1;
+            var restLines = [], restRaw = [];
+            for (var vi = restFrom - 1; vi < totalV; vi++) {
+              restLines.push('(' + (vi + 1) + ') ' + verses[vi]);
+              restRaw.push(verses[vi]);
+            }
+            var restPart = { from: restFrom, to: totalV, lines: restLines, raw: restRaw };
+            out.textContent = (done.length ? done.join('\n\n') + '\n\n' : '') +
+              '⏳ استكمال تفسير الآيات المتبقية ' + restFrom + '–' + totalV + '…';
+            runPart(restPart, parts.length + 1, parts.length + 1, 0, function (err, text, to) {
+              if (!err && text) {
+                done.push(text);
+                coveredTo = Math.max(coveredTo, to || totalV);
+              } else {
+                done.push('⚠️ تعذّر استكمال الآيات ' + restFrom + '–' + totalV +
+                  (err && err.message ? (': ' + err.message) : ''));
+              }
+              finishAll();
+            });
+            return;
+          }
+          finishAll();
           return;
         }
-        out.textContent = (done.length ? done.join('\n\n') + '\n\n' : '') + '⏳ جارٍ إعداد المقطع ' + (i + 1) + ' من ' + parts.length + '…';
-        var p = parts[i], ctrl = new AbortController(), tm = setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 120000), lex = [];
-        try { lex = buildChapterLexiconAssist(p.raw); } catch (e2) {}
-        var payload = {
-          mode: 'chapter', chapter: true, ref: ref, book: book, chapterNumber: ch,
-          verseText: p.lines.join('\n'), verseCount: verses.length, fromVerse: p.from, toVerse: p.to,
-          part: i + 1, totalParts: parts.length,
-          previousSummary: done.length ? (done.join('\n').split('\n').filter(function (l) { return /^#{2,3}\s/.test(l); }).join('\n') + '\n' + done[done.length - 1].slice(-400)) : '',
-          lexiconAssist: lex, tradition: 'coptic_orthodox', lang: 'ar',
-          language: 'ar',
-          arabicOnly: true,
-          systemPrompt: (typeof KHALWATI_TAFSIR_SYSTEM_PROMPT !== 'undefined' ? KHALWATI_TAFSIR_SYSTEM_PROMPT : '') + ' أخرج النص كاملاً بالعربية فقط بدون أي كلمات أجنبية وبدون رموز ## أو **.'
-        };
-        function runPart(attempt) {
-          attempt = attempt || 0;
-          if (attempt > 0) payload.forceRefresh = true;
-          var ctrl2 = attempt ? new AbortController() : ctrl;
-          var tm2 = attempt ? setTimeout(function () { try { ctrl2.abort(); } catch (e) {} }, 120000) : tm;
-          fetch(TAFSIR_WORKER_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), signal: ctrl2.signal })
-            .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { j = j || {}; j.__st = r.status; return j; }); })
-            .then(function (j) {
-              clearTimeout(tm2);
-              var t = String(j.tafsir || j.text || j.content || j.result || '').trim();
-              if (!t || j.ok === false || j.error) {
-                if (attempt < 1) { runPart(attempt + 1); return; }
-                if (done.length) {
-                  done.push('⚠️ تعذّر تفسير الآيات ' + p.from + '–' + p.to + '، وتُستكمل بقية الإصحاح.');
-                  step(i + 1); return;
-                }
-                fail(khChapterErr(j, j.__st)); return;
-              }
-              if (j.mode !== 'chapter') oldWorker = true;
-              // إعادة المحاولة لو الرد قصير جدًا مقارنة بعدد الآيات
-              var minLen = Math.max(180, (p.raw && p.raw.length ? p.raw.length : 4) * 40);
-              if (t.length < minLen && attempt < 1) {
-                runPart(attempt + 1); return;
-              }
-              var cleaned = typeof cleanTafsirArabic==='function' ? cleanTafsirArabic(t) : t;
-              if (parts.length > 1) {
-                cleaned = '—— آيات ' + p.from + ' إلى ' + p.to + ' ——\n' + cleaned;
-              }
-              done.push(cleaned);
-              step(i + 1);
-            })
-            .catch(function (e) {
-              clearTimeout(tm2);
-              if (attempt < 1) { runPart(attempt + 1); return; }
-              if (done.length) {
-                done.push('⚠️ انقطع الاتصال عند آيات ' + p.from + '–' + p.to + '.');
-                step(i + 1); return;
-              }
-              fail(e && e.name === 'AbortError' ? 'الخدمة تأخرت في الرد. أعيدي المحاولة.' : 'تعذّر الاتصال بخدمة التفسير. تحققي من الإنترنت.');
-            });
-        }
-        runPart(0);
+        var p = parts[i];
+        runPart(p, i + 1, parts.length, 0, function (err, text, to) {
+          if (!err && text) {
+            done.push(text);
+            coveredTo = Math.max(coveredTo, to || p.to);
+          } else {
+            done.push('⚠️ تعذّر تفسير الآيات ' + p.from + '–' + p.to +
+              (err && err.message ? (': ' + err.message) : '') + ' — يُستكمل الباقي.');
+            // اعتبر الجزء متخطى لكن لا تقدّم coveredTo
+          }
+          setTimeout(function () { step(i + 1); }, 500);
+        });
       }
+
+      if (!parts.length) { fail('لا آيات لتفسيرها'); return; }
       step(0);
     }
+
 
     var goCh = document.getElementById('bcGoChapter');
     if (goCh) {
@@ -25876,7 +25938,7 @@ function playProgressFinalVideo() {
   
   // ترقية هادئة للكاش دون ريستارت متكرر
   (function forceUpgradeCache() {
-   var APP_VER = '476';
+   var APP_VER = '477';
    var KEY = 'khalwati_force_v' + APP_VER;
    var htmlVer = (document.documentElement.getAttribute('data-app-ver') || '').trim();
 

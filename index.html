@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-app-ver="481" lang="ar" dir="rtl">
+<html data-app-ver="483" lang="ar" dir="rtl">
 <head>
 <script>window.KH_NATIVE = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());</script>
   <meta charset="UTF-8">
@@ -5668,7 +5668,20 @@ function applyWheelLanguage() {
      }
      w.document.write('<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>' +
       title.replace(/</g,'') + '</title><style>body{font-family:Tahoma,Arial,sans-serif;padding:24px;line-height:1.9;}</style></head><body>' +
-      body + '<script>setTimeout(function(){window.print();},600);<\/script></body></html>');
+      body + '<script>setTimeout(function(){window.print();},600);<\/script>
+<script>
+(function(){
+  function once(){
+    try { if (typeof khUnlockAudio === 'function') khUnlockAudio(); } catch(e){}
+    try { if (window._khAlarmCtx && window._khAlarmCtx.state === 'suspended') window._khAlarmCtx.resume(); } catch(e2){}
+    document.removeEventListener('touchstart', once, true);
+    document.removeEventListener('click', once, true);
+  }
+  document.addEventListener('touchstart', once, true);
+  document.addEventListener('click', once, true);
+})();
+</script>
+</body></html>');
      w.document.close();
     }
    } catch (e) {
@@ -23602,8 +23615,16 @@ function generateOrthodoxTafsir(ref, text) {
      <p style="font-size:12px;color:#8a7a60;">والتطبيق مقفول: يوصلك إشعار بصوت نظام الموبايل + نص الآية. صوت يسوع الخاص يشتغل لما تضغطي الإشعار (قيود أندرويد/آيفون تمنع تشغيل ملف صوتي والتطبيق مقفول تمامًا). فعّلي الإشعارات وارفعي صوت الإعلامات من إعدادات الموبايل.</p>
      <button class="save-btn" style="margin-top:8px;background:#5a7d4a;" onclick="requestNotifyPermission();">${isEn?'Enable Jesus-voice notifications in background':'تفعيل إشعارات صوت يسوع في الخلفية'}</button>
      <button class="save-btn" style="margin-top:8px;background:#6b5b3e;" onclick="testNotificationNow();">${isEn?'🔔 Test notification now':'🔔 اختبار إشعار الآن'}</button>
+     <button class="save-btn" style="margin-top:8px;background:#4a6b8a;" onclick="try{if(typeof setMuted==='function')setMuted(false);if(typeof playPrayerAlarmSound==='function')playPrayerAlarmSound();else if(typeof playPrayerAlarmTone==='function')playPrayerAlarmTone();if(typeof showToast==='function')showToast('تم تشغيل صوت التجربة');}catch(e){alert(e);}">${isEn?'🔊 Test prayer sound':'🔊 تجربة صوت الصلاة'}</button>
      <button class="save-btn" style="margin-top:8px;background:#4a6a8a;" onclick="rescheduleAllNotifications();">${isEn?'⏰ Reschedule times':'⏰ إعادة جدولة المواعيد'}</button>
      <button class="save-btn" style="margin-top:10px;background:#5a7d4a;" onclick="requestNotifyPermission(); showToast(isEn?'Settings saved':'تم حفظ الإعدادات');">${isEn?'Save & request notification permission':'حفظ وطلب إذن الإشعارات'}</button>
+     <div style="margin-top:18px;padding:14px;border-radius:14px;border:1.5px solid #c9a227;background:rgba(251,245,231,0.95);">
+      <div style="font-weight:800;color:#8b6914;font-size:14px;margin-bottom:6px;">🔑 رمز صاحب التطبيق</div>
+      <p style="font-size:12px;color:#6b5b3e;margin:0 0 8px;line-height:1.7;">للجهاز الشخصي فقط — نفس الرمز المكتوب في Cloudflare تحت اسم <b>ADMIN_KEY</b> (مثال: khalwati-v-2026). يفعّل 3 صور و2 إصحاح يوميًا.</p>
+      <input id="adminKeyInput" type="text" autocomplete="off" placeholder="اكتبي الرمز هنا" style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid #d4c4a0;font-family:inherit;font-size:14px;box-sizing:border-box;direction:ltr;text-align:left;">
+      <button type="button" class="save-btn" style="margin-top:8px;background:#6b5b3e;width:100%;" onclick="(function(){var el=document.getElementById('adminKeyInput');var v=el&&el.value?String(el.value).trim():'';if(typeof khSetAdminKey==='function')khSetAdminKey(v);else{try{if(v)localStorage.setItem('khalwati_admin_key',v);if(typeof showToast==='function')showToast(v?'تم حفظ الرمز':'أدخلي رمزًا');}catch(e){}}})();">حفظ رمز الصلاحية</button>
+      <button type="button" class="save-btn" style="margin-top:6px;background:#a65d4a;width:100%;" onclick="(function(){try{localStorage.removeItem('khalwati_admin_key');var el=document.getElementById('adminKeyInput');if(el)el.value='';if(typeof showToast==='function')showToast('تم إلغاء رمز صاحب التطبيق');}catch(e){}})();">إلغاء الرمز</button>
+     </div>
      <button class="save-btn" style="margin-top:8px;background:#c9a227;" onclick="requestNotifyPermission(); testJesusVoiceNow();">${isEn?'Try Jesus voice now (verse + audio)':'تجربة صوت يسوع الآن (آية + صوت)'}</button>
      <p style="font-size:12px;color:#8a7a60;margin-top:8px;line-height:1.7;">لكي يوصل الإشعار في ميعاده والتطبيق <b>مقفول أو في الخلفية</b>:<br>
 1) ثبّتي «خلوتي» على الشاشة الرئيسية (إضافة إلى الشاشة الرئيسية).<br>
@@ -23613,6 +23634,13 @@ function generateOrthodoxTafsir(ref, text) {
 <strong>مهم:</strong> المتصفح يحتاج دعم «الإشعار المجدول» (Timestamp Trigger) — متوفر غالبًا على كروم أندرويد مع التطبيق المثبت. لو الجهاز لا يدعمه، الإشعار يشتغل والتطبيق مفتوح أو بعد أول فتح بعد الميعاد.</p>
     </div>`;
    document.getElementById('prayerModal').classList.add('active');
+   try {
+     var akEl = document.getElementById('adminKeyInput');
+     if (akEl) {
+       akEl.value = localStorage.getItem('khalwati_admin_key') || '';
+     }
+   } catch (eAk) {}
+
    try {
     var el = document.getElementById('historyDaysCount');
     if (el) el.textContent = localStorage.getItem('khalwati_history_days') || '0';
@@ -25607,82 +25635,97 @@ function playProgressFinalVideo() {
    return (parseInt(p[0],10)||0) * 60 + (parseInt(p[1],10)||0);
   }
 
+  function khUnlockAudio() {
+   try {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!window._khAlarmCtx) window._khAlarmCtx = new AC();
+    if (window._khAlarmCtx.state === 'suspended') {
+      window._khAlarmCtx.resume().catch(function () {});
+    }
+   } catch (e) {}
+   try {
+    ['prayerAlarmAudio','hymnAudio','sawtRabina','bibleBgMusic'].forEach(function (id) {
+      var a = document.getElementById(id);
+      if (!a) return;
+      a.muted = false;
+      try { a.load && a.load(); } catch (e1) {}
+    });
+   } catch (e2) {}
+  }
   function playPrayerAlarmTone() {
    try {
+    khUnlockAudio();
     var AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return false;
     var ctx = window._khAlarmCtx || new AC();
     window._khAlarmCtx = ctx;
-    if (ctx.state === 'suspended') { try { ctx.resume(); } catch (e) {} }
-    var now = ctx.currentTime;
-    // جرس بسيط 3 نغمات
-    [0, 0.35, 0.7].forEach(function (t, i) {
+    if (ctx.state === 'suspended') {
+      ctx.resume().catch(function () {});
+    }
+    var now = ctx.currentTime + 0.02;
+    [0, 0.28, 0.56, 0.9].forEach(function (t, i) {
       var o = ctx.createOscillator();
       var g = ctx.createGain();
       o.type = 'sine';
-      o.frequency.value = i === 1 ? 880 : 660;
+      o.frequency.value = (i % 2 === 0) ? 880 : 660;
       g.gain.setValueAtTime(0.0001, now + t);
-      g.gain.exponentialRampToValueAtTime(0.25, now + t + 0.02);
-      g.gain.exponentialRampToValueAtTime(0.0001, now + t + 0.28);
-      o.connect(g); g.connect(ctx.destination);
+      g.gain.exponentialRampToValueAtTime(0.32, now + t + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + t + 0.24);
+      o.connect(g);
+      g.connect(ctx.destination);
       o.start(now + t);
-      o.stop(now + t + 0.3);
+      o.stop(now + t + 0.26);
     });
     return true;
-   } catch (e) { return false; }
+   } catch (e) {
+    return false;
+   }
   }
   function playPrayerAlarmSound() {
    try {
-    if (typeof isMuted === 'function' && isMuted()) return;
-    var hymn = document.getElementById('hymnAudio');
-    var hymnOn = !!(hymn && !hymn.paused && window._hymnPlaying);
-    if (hymnOn) {
-     if (window._alarmDeferredTimer) clearTimeout(window._alarmDeferredTimer);
-     window._alarmDeferredTimer = setTimeout(function () {
-      window._alarmDeferredTimer = null;
-      playPrayerAlarmSound();
-     }, 60000);
-     if (typeof showToast === 'function') showToast('تم تأجيل صوت الإشعار دقيقة — موسيقى البداية شغّالة');
-     return;
+    khUnlockAudio();
+    if (typeof isMuted === 'function' && isMuted()) {
+      if (typeof showToast === 'function') showToast('الصوت مكتوم — أوقفي الكتم من الإعدادات أو الشريط أعلى الشاشة');
+      return;
     }
-    if (typeof stopAllAppAudio === 'function') {
-     try { stopAllAppAudio('prayer'); } catch (e0) {}
-    }
-    var played = false;
+    // جرس المتصفح أولًا (شغّال بدون ملفات)
+    var toneOk = playPrayerAlarmTone();
     var a = document.getElementById('prayerAlarmAudio');
     if (!a) {
-     a = new Audio('./prayer-alarm.mp3');
-     a.id = 'prayerAlarmAudio';
-     a.setAttribute('playsinline', '');
-     a.setAttribute('webkit-playsinline', '');
-     try { document.body.appendChild(a); } catch (e1) {}
+      a = new Audio();
+      a.id = 'prayerAlarmAudio';
+      a.setAttribute('playsinline', '');
+      a.setAttribute('webkit-playsinline', '');
+      try { document.body.appendChild(a); } catch (e1) {}
     }
     try {
-     a.currentTime = 0;
-     a.volume = 1;
-     var p = a.play();
-     if (p && typeof p.then === 'function') {
-      p.then(function () { played = true; }).catch(function () {
-        playPrayerAlarmTone();
-      });
-     } else {
-      played = true;
-     }
-    } catch (e2) {
-     playPrayerAlarmTone();
+      a.muted = false;
+      a.volume = 1;
+      // لو الملف موجود على السيرفر
+      if (!a.src || a.src.indexOf('prayer-alarm') < 0) {
+        try { a.src = './prayer-alarm.mp3'; } catch (e2) {}
+      }
+      a.currentTime = 0;
+      var p = a.play();
+      if (p && typeof p.then === 'function') {
+        p.then(function () {}).catch(function () {
+          if (!toneOk) playPrayerAlarmTone();
+        });
+      }
+    } catch (e3) {
+      if (!toneOk) playPrayerAlarmTone();
     }
-    // احتياطي لو الملف مش موجود على السيرفر
-    setTimeout(function () {
-     try {
-      if (!played && a && (a.paused || a.readyState < 2)) playPrayerAlarmTone();
-     } catch (e3) { playPrayerAlarmTone(); }
-    }, 700);
    } catch (e) {
     try { playPrayerAlarmTone(); } catch (e4) {}
    }
   }
+  // alias
+  function playPrayerAlarm() {
+    playPrayerAlarmSound();
+  }
 
-  function showVerseInApp(verse) {
+function showVerseInApp(verse) {
    try {
     var existing = document.getElementById('verseAlertCard');
     if (existing) existing.remove();
@@ -26084,7 +26127,7 @@ function playProgressFinalVideo() {
   
   // ترقية هادئة للكاش دون ريستارت متكرر
   (function forceUpgradeCache() {
-   var APP_VER = '481';
+   var APP_VER = '483';
    var KEY = 'khalwati_force_v' + APP_VER;
    var htmlVer = (document.documentElement.getAttribute('data-app-ver') || '').trim();
 

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-app-ver="484" lang="ar" dir="rtl">
+<html data-app-ver="485" lang="ar" dir="rtl">
 <head>
 <script>window.KH_NATIVE = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());</script>
   <meta charset="UTF-8">
@@ -20519,9 +20519,56 @@ function generateOrthodoxTafsir(ref, text) {
       key = String(key || '').trim();
       if (key) localStorage.setItem('khalwati_admin_key', key);
       else localStorage.removeItem('khalwati_admin_key');
-      if (typeof showToast === 'function') showToast(key ? 'تم تفعيل وضع صاحب التطبيق' : 'تم إلغاء وضع صاحب التطبيق');
+      var saved = '';
+      try { saved = localStorage.getItem('khalwati_admin_key') || ''; } catch (e0) {}
+      var ok = !!(key && saved === key);
+      try {
+        var st = document.getElementById('adminKeyStatus');
+        if (st) {
+          if (!key) {
+            st.textContent = '❌ لا يوجد رمز محفوظ';
+            st.style.color = '#a65d4a';
+          } else if (ok) {
+            st.textContent = '✅ تم الحفظ والتفعيل — الرمز محفوظ على هذا الجهاز';
+            st.style.color = '#2f6b3a';
+          } else {
+            st.textContent = '⚠️ تعذر الحفظ (جرّبي متصفحًا عاديًا وليس وضع التصفح الخاص)';
+            st.style.color = '#a65d4a';
+          }
+        }
+      } catch (e1) {}
+      if (typeof showToast === 'function') {
+        showToast(ok ? '✅ تم حفظ رمز صاحب التطبيق وتفعيله' : (key ? 'تعذر حفظ الرمز' : 'تم إلغاء الرمز'));
+      } else {
+        try { alert(ok ? 'تم حفظ الرمز بنجاح' : (key ? 'تعذر الحفظ' : 'تم الإلغاء')); } catch (e2) {}
+      }
+      return ok;
+    } catch (e) {
+      try { alert('خطأ في حفظ الرمز: ' + e); } catch (e3) {}
+      return false;
+    }
+  }
+  try { window.khSetAdminKey = khSetAdminKey; } catch (eW) {}
+  function refreshAdminKeyStatus() {
+    try {
+      var st = document.getElementById('adminKeyStatus');
+      var el = document.getElementById('adminKeyInput');
+      var saved = '';
+      try { saved = localStorage.getItem('khalwati_admin_key') || ''; } catch (e0) {}
+      if (el && saved && !el.value) el.value = saved;
+      if (st) {
+        if (saved) {
+          st.textContent = '✅ الرمز مفعّل ومحفوظ على هذا الجهاز';
+          st.style.color = '#2f6b3a';
+        } else {
+          st.textContent = '❌ غير مفعّل — اكتب الرمز واضغطي حفظ';
+          st.style.color = '#a65d4a';
+        }
+      }
     } catch (e) {}
   }
+  try { window.refreshAdminKeyStatus = refreshAdminKeyStatus; } catch (eW2) {}
+
 
 
 
@@ -23607,10 +23654,11 @@ function generateOrthodoxTafsir(ref, text) {
      <button class="save-btn" style="margin-top:10px;background:#5a7d4a;" onclick="requestNotifyPermission(); showToast(isEn?'Settings saved':'تم حفظ الإعدادات');">${isEn?'Save & request notification permission':'حفظ وطلب إذن الإشعارات'}</button>
      <div style="margin-top:18px;padding:14px;border-radius:14px;border:1.5px solid #c9a227;background:rgba(251,245,231,0.95);">
       <div style="font-weight:800;color:#8b6914;font-size:14px;margin-bottom:6px;">🔑 رمز صاحب التطبيق</div>
-      <p style="font-size:12px;color:#6b5b3e;margin:0 0 8px;line-height:1.7;">للجهاز الشخصي فقط — نفس الرمز المكتوب في Cloudflare تحت اسم <b>ADMIN_KEY</b> (مثال: khalwati-v-2026). يفعّل 3 صور و2 إصحاح يوميًا.</p>
-      <input id="adminKeyInput" type="text" autocomplete="off" placeholder="اكتبي الرمز هنا" style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid #d4c4a0;font-family:inherit;font-size:14px;box-sizing:border-box;direction:ltr;text-align:left;">
-      <button type="button" class="save-btn" style="margin-top:8px;background:#6b5b3e;width:100%;" onclick="(function(){var el=document.getElementById('adminKeyInput');var v=el&&el.value?String(el.value).trim():'';if(typeof khSetAdminKey==='function')khSetAdminKey(v);else{try{if(v)localStorage.setItem('khalwati_admin_key',v);if(typeof showToast==='function')showToast(v?'تم حفظ الرمز':'أدخلي رمزًا');}catch(e){}}})();">حفظ رمز الصلاحية</button>
-      <button type="button" class="save-btn" style="margin-top:6px;background:#a65d4a;width:100%;" onclick="(function(){try{localStorage.removeItem('khalwati_admin_key');var el=document.getElementById('adminKeyInput');if(el)el.value='';if(typeof showToast==='function')showToast('تم إلغاء رمز صاحب التطبيق');}catch(e){}})();">إلغاء الرمز</button>
+      <p style="font-size:12px;color:#6b5b3e;margin:0 0 8px;line-height:1.7;">اكتبي <b>نفس</b> الرمز الموجود في Cloudflare باسم <b>ADMIN_KEY</b> (مثال: khalwati-v-2026) ثم اضغطي حفظ. يفعّل لكِ 3 صور و2 إصحاح يوميًا.</p>
+      <div id="adminKeyStatus" style="font-size:13px;font-weight:700;margin:0 0 8px;color:#a65d4a;">❌ غير مفعّل — اكتب الرمز واضغطي حفظ</div>
+      <input id="adminKeyInput" type="text" autocomplete="off" placeholder="مثال: khalwati-v-2026" style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid #d4c4a0;font-family:inherit;font-size:14px;box-sizing:border-box;direction:ltr;text-align:left;">
+      <button type="button" class="save-btn" style="margin-top:8px;background:#6b5b3e;width:100%;" onclick="window.khSetAdminKey && window.khSetAdminKey((document.getElementById('adminKeyInput')||{}).value||'')">💾 حفظ رمز الصلاحية</button>
+      <button type="button" class="save-btn" style="margin-top:6px;background:#a65d4a;width:100%;" onclick="window.khSetAdminKey && window.khSetAdminKey('')">إلغاء الرمز</button>
      </div>
      <button class="save-btn" style="margin-top:8px;background:#c9a227;" onclick="requestNotifyPermission(); testJesusVoiceNow();">${isEn?'Try Jesus voice now (verse + audio)':'تجربة صوت يسوع الآن (آية + صوت)'}</button>
      <p style="font-size:12px;color:#8a7a60;margin-top:8px;line-height:1.7;">لكي يوصل الإشعار في ميعاده والتطبيق <b>مقفول أو في الخلفية</b>:<br>
@@ -23626,6 +23674,8 @@ function generateOrthodoxTafsir(ref, text) {
      if (akEl) {
        akEl.value = localStorage.getItem('khalwati_admin_key') || '';
      }
+     if (typeof refreshAdminKeyStatus === 'function') refreshAdminKeyStatus();
+     else if (typeof window.refreshAdminKeyStatus === 'function') window.refreshAdminKeyStatus();
    } catch (eAk) {}
 
    try {
@@ -26114,7 +26164,7 @@ function showVerseInApp(verse) {
   
   // ترقية هادئة للكاش دون ريستارت متكرر
   (function forceUpgradeCache() {
-   var APP_VER = '484';
+   var APP_VER = '485';
    var KEY = 'khalwati_force_v' + APP_VER;
    var htmlVer = (document.documentElement.getAttribute('data-app-ver') || '').trim();
 

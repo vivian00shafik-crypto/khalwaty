@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-app-ver="483" lang="ar" dir="rtl">
+<html data-app-ver="484" lang="ar" dir="rtl">
 <head>
 <script>window.KH_NATIVE = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());</script>
   <meta charset="UTF-8">
@@ -5668,20 +5668,7 @@ function applyWheelLanguage() {
      }
      w.document.write('<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>' +
       title.replace(/</g,'') + '</title><style>body{font-family:Tahoma,Arial,sans-serif;padding:24px;line-height:1.9;}</style></head><body>' +
-      body + '<script>setTimeout(function(){window.print();},600);<\/script>
-<script>
-(function(){
-  function once(){
-    try { if (typeof khUnlockAudio === 'function') khUnlockAudio(); } catch(e){}
-    try { if (window._khAlarmCtx && window._khAlarmCtx.state === 'suspended') window._khAlarmCtx.resume(); } catch(e2){}
-    document.removeEventListener('touchstart', once, true);
-    document.removeEventListener('click', once, true);
-  }
-  document.addEventListener('touchstart', once, true);
-  document.addEventListener('click', once, true);
-})();
-</script>
-</body></html>');
+      body + '<script>setTimeout(function(){window.print();},600);<\/script></body></html>');
      w.document.close();
     }
    } catch (e) {
@@ -26127,7 +26114,7 @@ function showVerseInApp(verse) {
   
   // ترقية هادئة للكاش دون ريستارت متكرر
   (function forceUpgradeCache() {
-   var APP_VER = '483';
+   var APP_VER = '484';
    var KEY = 'khalwati_force_v' + APP_VER;
    var htmlVer = (document.documentElement.getAttribute('data-app-ver') || '').trim();
 
@@ -26456,5 +26443,17 @@ function showVerseInApp(verse) {
 
 </script>
 
+<script>
+(function(){
+  function once(){
+    try { if (typeof khUnlockAudio === 'function') khUnlockAudio(); } catch(e){}
+    try { if (window._khAlarmCtx && window._khAlarmCtx.state === 'suspended') window._khAlarmCtx.resume(); } catch(e2){}
+    document.removeEventListener('touchstart', once, true);
+    document.removeEventListener('click', once, true);
+  }
+  document.addEventListener('touchstart', once, true);
+  document.addEventListener('click', once, true);
+})();
+</script>
 </body>
 </html>

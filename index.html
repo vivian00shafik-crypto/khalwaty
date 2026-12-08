@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-app-ver="485" lang="ar" dir="rtl">
+<html data-app-ver="486" lang="ar" dir="rtl">
 <head>
 <script>window.KH_NATIVE = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());</script>
   <meta charset="UTF-8">
@@ -12485,6 +12485,14 @@ function openKatameros(dateObj) {
 
   
   const SPOKEN_PRAYERS = [
+
+   {
+    id: 'counsel_before_work',
+    title: 'صلاة لطلب مشورة الله قبل الشروع فى عمل',
+    by: 'صلوات خلوتي',
+    label: 'صلاة لطلب مشورة الله قبل الشروع فى عمل',
+    text: "إلهى أنتَ تَعْلَمُ أنّى لا أعْرِفُ ما هو الصَّالِحُ لِنَفْسى.\nوها أنا قَد شَرَعْتُ فى ... ... ... فأسألُكَ يا رَبُّ أنْ تُرْشِدْني بِنِعْمَتِكَ.\nولا تَدَعْنى أجْرى وَراءَ أهْوائى لِئَلا أتَوَرَّط. بَل احْفَظْني مِنْ الزَلَلِ.\nفَأَنْتَ مُتَّكَلى وعَوْنى، دَبِّر الأمْرَ حَسَب إرادَتِكَ بِما يوافِقُ صَلاحَكَ.\nفَإِنْ حَسُنَ لَدَيْكَ فَليَكُن كَما تُريدُ. وهَبْ لى نِعْمَتَكَ لأُتَمِّمُهُ.\nوإنْ كانَ يُضِرُّ فانْزَع منى يا رَبِّي هَذِهِ الرَّغْبَةَ. لأنَّكَ عَالِمٌ بِكُلِّ شَئٍ وعامِلْنى بِما يوافِقُكَ. ولتَكُنْ كُلُّ رَغَباتى ومُشْتَهَياتى بَيْنَ يَدَيْكَ. إِذ لا نَجَاح ولا سَلام إلا بِتَسْليمِ ذاتى لِمَشيئَتِكَ. وعَلِّمْنى أنْ أَقولَ فى كُلِّ شَئٍ: يا أبَتاه لَيْسَ كَمَشيئَتى بَلْ كَمَشيئَتِكَ.\nلَكَ المَجدُ إلى الأبدِ أمين."
+   },
    {
     id: 'tamaav_irene',
     title: 'صلاة تماف إيريني',
@@ -15306,13 +15314,29 @@ const VERSE_BG_COUNT = 68;
   function localSceneRanked(ref, txt) {
    var n = (typeof stripTashkeel === 'function' ? stripTashkeel(txt) : String(txt || ''));
    var h = hashStr(String(ref || '') + String(txt || ''));
+   // صوّر التصاميم الجديدة أولوية أعلى
+   var premium = [];
+   try {
+     if (typeof VERSE_BACKGROUNDS !== 'undefined') {
+       [50, 51, 52].forEach(function (k) {
+         if (VERSE_BACKGROUNDS[k]) premium.push(VERSE_BACKGROUNDS[k]);
+       });
+     }
+   } catch (e0) {}
    var arr = LOCAL_STORY_SCENES.map(function (sc, i) {
     var score = 0;
     (sc.tags || []).forEach(function (tag) { if (n.indexOf(tag) >= 0) score += 2; });
+    // رفع درجة صور يسوع المضافة
+    if (sc.file && typeof sc.file === 'string' && sc.file.indexOf('data:image') === 0) score += 3;
     return { file: sc.file, score: score, tie: (h + i * 7) % 10 };
    });
    arr.sort(function (x, y) { return (y.score - x.score) || (x.tie - y.tie); });
-   return arr.map(function (x) { return x.file; });
+   var files = arr.map(function (x) { return x.file; }).filter(Boolean);
+   // ضع الصور المميزة في المقدمة بدون تكرار
+   premium.forEach(function (p) {
+     if (files.indexOf(p) < 0) files.unshift(p);
+   });
+   return files;
   }
   function aiGalleryLocalImage(g, i, cb) {
    var ranked = localSceneRanked(g.ref, g.txt);
@@ -15341,11 +15365,30 @@ const VERSE_BG_COUNT = 68;
      im.src = VERSE_BACKGROUNDS[key];
     } catch (e) { gradient(); }
    }
+   var src = ranked && ranked.length ? ranked[i % ranked.length] : '';
    var img = new Image();
-   img.crossOrigin = 'anonymous';
+   if (src && String(src).indexOf('data:') !== 0) {
+     try { img.crossOrigin = 'anonymous'; } catch (eC) {}
+   }
    img.onload = function () { cb(img); };
-   img.onerror = inlineBg;
-   img.src = ranked[i % ranked.length];
+   img.onerror = function () {
+     // جرّب صورة مميزة ثم inline
+     try {
+       if (typeof VERSE_BACKGROUNDS !== 'undefined') {
+         var pk = [50, 51, 52][i % 3];
+         if (VERSE_BACKGROUNDS[pk]) {
+           var im2 = new Image();
+           im2.onload = function () { cb(im2); };
+           im2.onerror = inlineBg;
+           im2.src = VERSE_BACKGROUNDS[pk];
+           return;
+         }
+       }
+     } catch (eP) {}
+     inlineBg();
+   };
+   if (src) img.src = src;
+   else img.onerror();
   }
   function aiGalleryFinish(g, i, img, local) {
    var styles = window._aiTextStyles || { font: 'Amiri', size: 38, color: '#fffdf8', posX: 50, posY: 66 };
@@ -19885,8 +19928,14 @@ function showDesignSavePreview(url, name, silent, blob) {
         if (!kk || kk.length < 2 || seen[kk]) continue;
         // مطابقة مرنة
         if (plain.indexOf(kk) === -1 && plain.indexOf(String(k)) === -1) continue;
-        var m = String(src[k] || '').trim();
-        if (!m || m.length < 2) continue;
+        var raw = src[k];
+        var m = '';
+        if (raw && typeof raw === 'object') {
+          m = String(raw.simple || raw.gloss || raw.meaning || raw.ar || '').trim();
+        } else {
+          m = String(raw || '').trim();
+        }
+        if (!m || m.length < 2 || m === '[object Object]') continue;
         if (/استغراق|أفراد الجنس/.test(m)) continue;
         seen[kk] = 1;
         m = m.replace(/\s*\([^)]*\d+:\d+[^)]*\)\s*$/, '').trim();
@@ -19901,40 +19950,18 @@ function showDesignSavePreview(url, name, silent, blob) {
   function enrichTafsirHardWords(tafsirText, versesArr) {
     try {
       var t = String(tafsirText || '');
-      var lex = buildChapterLexiconAssist(versesArr || '');
-      if (!lex.length) return t;
-      // ابنِ قسم معاني من القاموس
-      var lines = lex.slice(0, 20).map(function (it) {
+      var lex = buildChapterLexiconAssist(versesArr || []);
+      // أزل أي قسم كلمات صعبة قديم
+      t = t.replace(/(?:\r?\n)*\s*الكلمات\s*الصعبة[^\n\r]*(?:\r?\n)[\s\S]*?(?=(?:\r?\n)\s*(?:الدروس|ملخص|تدريب|المعنى الروحي|الرموز|—|✓)|$)/g, '\n');
+      t = t.replace(/(?:\r?\n)*\s*##\s*الكلمات\s*الصعبة[\s\S]*?(?=(?:\r?\n)\s*##|(?:\r?\n)\s*الدروس|$)/g, '\n');
+      if (!lex.length) {
+        return t.replace(/(?:\r?\n){3,}/g, '\n\n').trim();
+      }
+      var lines = lex.slice(0, 18).map(function (it) {
         return '• ' + it.word + ': ' + it.meaning;
       });
-      var block = '\n\nالكلمات الصعبة ومعانيها:\n' + lines.join('\n');
-      // لو التفسير فيه قسم كلمات صعبة فاضي أو بلا معاني، نضيف القسم
-      var hasSection = /الكلمات\s*الصعبة/.test(t);
-      var hasMeanings = hasSection && (/الكلمات\s*الصعبة[^\n]*\n(?:.*[:：].*)/.test(t) || /•/.test(t.split(/الكلمات\s*الصعبة/)[1] || ''));
-      if (!hasSection) {
-        return t + block;
-      }
-      // إن القسم موجود لكن قصير جدًا أو بلا شروح
-      var parts = t.split(/(الكلمات\s*الصعبة[^\n]*)/);
-      if (parts.length >= 3) {
-        var after = parts[2] || '';
-        // خذ حتى العنوان التالي أو نهاية المقطع
-        var mNext = after.search(/\n\s*(?:-|–|—)?\s*(?:المعنى الروحي|الرموز|الدروس|###|##)/);
-        var sectionBody = mNext >= 0 ? after.slice(0, mNext) : after.slice(0, 400);
-        var meaningful = (sectionBody.match(/[:：]/g) || []).length >= 1 || (sectionBody.match(/•/g) || []).length >= 1;
-        if (!meaningful || sectionBody.replace(/\s+/g, '').length < 12) {
-          if (mNext >= 0) {
-            return parts[0] + parts[1] + '\n' + lines.join('\n') + after.slice(mNext);
-          }
-          return parts[0] + parts[1] + '\n' + lines.join('\n') + after;
-        }
-      }
-      // إن لم تُذكر كلمات من القاموس في النص، ألحق القسم في النهاية
-      var missing = lex.filter(function (it) { return t.indexOf(it.word) === -1; });
-      if (missing.length >= 3 && t.indexOf('الكلمات الصعبة ومعانيها') === -1) {
-        return t + block;
-      }
-      return t;
+      var block = '\n\nالكلمات الصعبة ومعانيها (من نص هذا الإصحاح فقط):\n' + lines.join('\n');
+      return (t.replace(/(?:\r?\n){3,}/g, '\n\n').trim() + block);
     } catch (e) { return tafsirText; }
   }
 
@@ -26164,7 +26191,7 @@ function showVerseInApp(verse) {
   
   // ترقية هادئة للكاش دون ريستارت متكرر
   (function forceUpgradeCache() {
-   var APP_VER = '485';
+   var APP_VER = '486';
    var KEY = 'khalwati_force_v' + APP_VER;
    var htmlVer = (document.documentElement.getAttribute('data-app-ver') || '').trim();
 

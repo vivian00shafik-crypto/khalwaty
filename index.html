@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-app-ver="488" lang="ar" dir="rtl">
+<html data-app-ver="489" lang="ar" dir="rtl">
 <head>
 <script>window.KH_NATIVE = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());</script>
   <meta charset="UTF-8">
@@ -15326,13 +15326,14 @@ const VERSE_BG_COUNT = 68;
   }
   function verseDesignVariants(ref, txt) {
    var scene = verseMoodScene(ref, txt);
-   var tail = ', no text, no letters, no watermark, no logo, no faces, beautiful composition with empty space for text, cinematic, highly detailed';
+   var tail = ', no text, no letters, no watermark, no logo, beautiful composition with empty space for Arabic text overlay, cinematic, highly detailed, photorealistic';
+   // الترتيب المطلوب: سماوي → طبيعة → مسيحي → أرض الكتاب → ليل ونجوم
    return [
-    { key: 'heavenly', label: '✨ سماوي', prompt: 'heavenly sky with luminous golden rays breaking through soft clouds, divine glow, serene ethereal atmosphere, ' + scene + tail },
+    { key: 'heavenly', label: '✨ سماوي', prompt: 'heavenly sky with luminous golden rays breaking through soft clouds, divine soft glow, serene ethereal atmosphere, ' + scene + tail },
     { key: 'nature', label: '🌿 طبيعة', prompt: 'majestic natural landscape, green hills, calm water and wildflowers, soft morning light, ' + scene + tail },
-    { key: 'christian', label: '✝ مسيحي', prompt: 'Christian sacred atmosphere, softly glowing Coptic cross on a hilltop, open Bible beside a candle, warm light, ' + scene + tail },
-    { key: 'biblical', label: '🐑 أرض الكتاب', prompt: 'ancient Holy Land landscape, olive trees and a shepherd with sheep seen from far away, golden hour, ' + scene + tail },
-    { key: 'night', label: '🌙 ليل ونجوم', prompt: 'peaceful starry night sky over mountains and still water, a path of light and hopeful dawn on the horizon, ' + scene + tail }
+    { key: 'christian', label: '✝ مسيحي', prompt: 'Christian sacred atmosphere, softly glowing cross of light on a hilltop at dawn, open Bible and warm candle light, peaceful worship mood, ' + scene + tail },
+    { key: 'biblical', label: '🐑 أرض الكتاب', prompt: 'ancient Holy Land landscape, olive trees, dusty path, distant hills, golden hour light, biblical atmosphere, ' + scene + tail },
+    { key: 'night', label: '🌙 ليل ونجوم', prompt: 'peaceful starry night sky over mountains and still water, soft moonlight, hopeful dawn on the horizon, ' + scene + tail }
    ];
   }
   function localSceneRanked(ref, txt) {
@@ -15392,25 +15393,142 @@ const VERSE_BG_COUNT = 68;
    };
    img.src = src;
   }
+  function aiGalleryGenOne(g, i, done) {
+   var v = g.variants[i];
+   var useLocal = function () {
+    aiGalleryLocalImage(g, i, function (img) {
+      aiGalleryFinish(g, i, img, true);
+      if (typeof done === 'function') done();
+    });
+   };
+   if (g.offline || !TAFSIR_WORKER_URL) { useLocal(); return; }
+
+   function tryFetch(attempt) {
+    attempt = attempt || 0;
+    var ctrl = new AbortController();
+    var timer = setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 70000);
+    var payload = {
+      mode: 'image',
+      prompt: (v && v.prompt) || '',
+      seed: (g.salt || 0) + i * 101 + attempt,
+      verseKey: (String(g.ref || '').trim() || ('v' + String(g.txt || '').slice(0, 40))) + '|' + String((v && v.key) || ('s' + i)),
+      ref: g.ref || '',
+      style: (v && v.key) || ('s' + i)
+    };
+    try {
+      if (typeof khWithUser === 'function') payload = khWithUser(payload);
+    } catch (eU) {}
+    fetch(TAFSIR_WORKER_URL, {
+      method: 'POST',
+      headers: (typeof khAuthHeaders === 'function' ? khAuthHeaders() : { 'Content-Type': 'application/json' }),
+      body: JSON.stringify(payload),
+      signal: ctrl.signal
+    }).then(function (res) {
+      return res.json().catch(function () { return {}; }).then(function (d) {
+        d = d || {};
+        d.__status = res.status;
+        return d;
+      });
+    }).then(function (data) {
+      clearTimeout(timer);
+      var b64 = data.image || data.data || data.result || '';
+      if (typeof b64 !== 'string' || b64.length < 100) {
+        var why = (data.error ? String(data.error) : ('http_' + data.__status)) + (data.detail ? ' — ' + data.detail : '');
+        if (!g.reason) g.reason = why;
+        if (/user_quota_exceeded|verse_image_already|global_quota_exceeded|chapter_quota_exceeded/.test(why)) {
+          if (typeof showToast === 'function') showToast(String(data.detail || why).slice(0, 120));
+          useLocal();
+          return;
+        }
+        if (attempt < 1 && (/502|503|429|403|image_unavailable|rate/i.test(why) || data.__status >= 500)) {
+          setTimeout(function () { tryFetch(attempt + 1); }, 1800);
+          return;
+        }
+        useLocal();
+        return;
+      }
+      b64 = b64.replace(/^data:image\/\w+;base64,/, '');
+      var img = new Image();
+      img.onload = function () {
+        aiGalleryFinish(g, i, img, false);
+        if (typeof done === 'function') done();
+      };
+      img.onerror = function () {
+        if (!img._triedPng) {
+          img._triedPng = true;
+          img.src = 'data:image/png;base64,' + b64;
+          return;
+        }
+        if (!g.reason) g.reason = 'bad_image';
+        useLocal();
+      };
+      img.src = 'data:image/jpeg;base64,' + b64;
+    }).catch(function (e) {
+      clearTimeout(timer);
+      if (attempt < 1 && e && e.name !== 'AbortError') {
+        setTimeout(function () { tryFetch(attempt + 1); }, 2000);
+        return;
+      }
+      if (!g.reason) g.reason = (e && e.name === 'AbortError') ? 'timeout' : 'network';
+      useLocal();
+    });
+   }
+   tryFetch(0);
+  }
+  function aiGalleryFinish(g, i, img, local) {
+   var styles = window._aiTextStyles || { font: 'Amiri', size: 38, color: '#fffdf8', posX: 50, posY: 66 };
+   try {
+    composeAIVerseImage(img, g.ref, g.txt, styles, function (dataUrl) {
+      g.items[i] = { img: img, dataUrl: dataUrl, local: !!local };
+      if (g === window._aiGallery) paintAIGalleryCard(i, g);
+      var finished = g.items.filter(Boolean);
+      if (!g._notified && finished.length === g.variants.length) {
+        g._notified = true;
+        if (!g.offline && finished.every(function (x) { return x.local; }) && g === window._aiGallery) {
+          g.note = 'عرضنا تصاميم جاهزة لأن التوليد بالذكاء لم يكتمل. ' + aiGalleryReasonText(g.reason);
+        } else if (finished.some(function (x) { return !x.local; })) {
+          g.note = '✓ تم توليد التصاميم بالترتيب: سماوي ← طبيعة ← مسيحي ← أرض الكتاب ← ليل ونجوم';
+        }
+        paintAIGalleryNote(g);
+      }
+    });
+   } catch (e) {
+     g.items[i] = { img: img, dataUrl: (img && img.src) || '', local: !!local };
+     if (g === window._aiGallery) paintAIGalleryCard(i, g);
+     if (typeof done === 'function') {}
+   }
+  }
   function aiGalleryRun(g) {
-   // اعرض التصاميم الجاهزة الثلاثة أولًا (الصور المضافة)، ثم صورة AI واحدة إن أمكن
-   g.aiSlots = 1;
+   // توليد بالترتيب: سماوي → طبيعة → مسيحي → أرض الكتاب → ليل ونجوم
+   // عند فشل/نفاد الحصة: تصميم جاهز بديل لنفس البطاقة
    var next = 0;
+   var aiFailedQuota = false;
    function pump() {
     if (next >= g.variants.length) return;
     var idx = next++;
-    // أول 3 بطاقات = تصاميم جاهزة من الصور المضافة
-    if (idx < 3 || idx >= (g.aiSlots || 1) + 2) {
+    var v = g.variants[idx];
+    // حدّث الرسالة
+    try {
+      var note = document.getElementById('aiGalNote');
+      if (note) note.textContent = '⏳ جارٍ توليد تصميم «' + (v.label || '') + '» (' + (idx + 1) + '/' + g.variants.length + ')…';
+    } catch (eN) {}
+    if (g.offline || aiFailedQuota || !TAFSIR_WORKER_URL) {
       aiGalleryLocalImage(g, idx, function (img) {
         aiGalleryFinish(g, idx, img, true);
-        setTimeout(pump, 120);
+        setTimeout(pump, 150);
       });
       return;
     }
-    // بطاقة AI واحدة
-    aiGalleryGenOne(g, idx, function () { setTimeout(pump, 300); });
+    aiGalleryGenOne(g, idx, function () {
+      // لو البطاقة فشلت وبقت local بسبب quota، كمل الباقي محلي
+      try {
+        if (g.reason && /user_quota_exceeded|global_quota_exceeded|verse_image_already/.test(String(g.reason))) {
+          aiFailedQuota = true;
+        }
+      } catch (eQ) {}
+      setTimeout(pump, 500);
+    });
    }
-   // ابدأ بالجاهز فورًا
    pump();
   }
   function aiGalleryReasonText(r) {
@@ -15457,7 +15575,7 @@ const VERSE_BG_COUNT = 68;
    var cards = g.variants.map(function (v, i) { return '<div id="aiGalCard' + i + '"></div>'; }).join('');
    var intro = g.offline
     ? 'لا يوجد إنترنت الآن — هذه ٥ تصاميم جاهزة من التطبيق مناسبة للآية.'
-    : 'تُولَّد الآن ٥ تصاميم بالذكاء الاصطناعي تناسب معنى الآية. ينزل كل تصميم فور جاهزيته.';
+    : 'التوليد بالترتيب: سماوي ← طبيعة ← مسيحي ← أرض الكتاب ← ليل ونجوم. كل تصميم يظهر عند اكتماله.';
    pc.innerHTML =
     '<div style="text-align:center;">' +
     '<p style="font-size:13px;color:#5a7d4a;margin:0 0 4px;">' + intro + '</p>' +
@@ -26131,7 +26249,7 @@ function showVerseInApp(verse) {
   
   // ترقية هادئة للكاش دون ريستارت متكرر
   (function forceUpgradeCache() {
-   var APP_VER = '488';
+   var APP_VER = '489';
    var KEY = 'khalwati_force_v' + APP_VER;
    var htmlVer = (document.documentElement.getAttribute('data-app-ver') || '').trim();
 

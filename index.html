@@ -20286,17 +20286,26 @@ var ORIGIN_HINTS = {
     return list.filter(function (r) { return parseInt(r[0], 10) === ch; })
       .map(function (r) { return { word: r[1], meaning: r[2] + ' (آية ' + r[0].split(':')[1] + ')' }; });
   }
-  var text = Array.isArray(versesArr) ? versesArr.map(function (v) { return v && typeof v === 'object' ? (v.text || v.verse || v.t || '') : v; }).join(' ') : versesArr;
-  var plain = ' ' + norm(text).replace(/[^\u0621-\u064A\s]/g, ' ').replace(/\s+/g, ' ') + ' ';
+  var vt = Array.isArray(versesArr) ? versesArr.map(function (v) { return v && typeof v === 'object' ? (v.text || v.verse || v.t || '') : v; }) : [String(versesArr || '')];
+  function plainOf(x) { return ' ' + norm(x).replace(/[^\u0621-\u064A\s]/g, ' ').replace(/\s+/g, ' ') + ' '; }
+  var tags = { 'مز': /مزامير|مزمور/, 'أم': /امثال/, 'نش': /نشيد/, 'جا': /جامعه|جامعة/ };
+  var curTag = '';
+  Object.keys(tags).forEach(function (t) { if (tags[t].test(bk)) curTag = t; });
   var skip = { 'اجل': 1 }, out = [], seen = {};
   Object.keys(SIMPLE_BIBLE_HINTS).forEach(function (k) {
-    var m = String(SIMPLE_BIBLE_HINTS[k]), ref = /\s*\([^)]*\d+:\d+[^)]*\)\s*$/;
-    if (!ref.test(m)) return; /* قوائم الكلمات الصعبة فقط */
+    var m = String(SIMPLE_BIBLE_HINTS[k]);
+    var rm = m.match(/\(([^()\d]*?)\s*(\d+):(\d+)[^()]*\)\s*$/);
+    if (!rm) return; /* قوائم الكلمات الصعبة المعتمدة فقط، بدون كلمات عامة */
+    var tag = rm[1].replace(/[\s.]/g, ''), rch = parseInt(rm[2], 10), rv = parseInt(rm[3], 10);
+    if (tag !== curTag) return;            /* سفر مختلف */
+    if (rch !== ch) return;                /* إصحاح مختلف */
     var kk = norm(k).replace(/^ال/, '');
     if (kk.length < 3 || skip[kk] || seen[kk]) return;
-    if (!new RegExp(' [وف]?(?:[بلك]?ال|لل|[بلك])?' + kk + ' ').test(plain)) return;
+    var re = new RegExp(' [وف]?(?:[بلك]?ال|لل|[بلك])?' + kk + ' ');
+    var vtxt = vt.length >= rv ? vt[rv - 1] : null;
+    if (!(vtxt != null && re.test(plainOf(vtxt)))) return; /* لازم تكون في نفس الآية المسجّلة */
     seen[kk] = 1;
-    out.push({ word: k, meaning: m.replace(ref, '') });
+    out.push({ word: k, meaning: m.replace(/\s*\([^()]*\d+:\d+[^()]*\)\s*$/, '') + ' (آية ' + rv + ')' });
   });
   return out;
 }
@@ -26547,7 +26556,7 @@ function showVerseInApp(verse) {
   
   // ترقية هادئة للكاش دون ريستارت متكرر
   (function forceUpgradeCache() {
-   var APP_VER = '498';
+   var APP_VER = '499';
    var KEY = 'khalwati_force_v' + APP_VER;
    var htmlVer = (document.documentElement.getAttribute('data-app-ver') || '').trim();
 

@@ -10299,7 +10299,7 @@ function khRunChapterAi(book, ch, verses, body, out) {
           all += '\n\n✓ اكتمل تفسير الإصحاح (' + totalV + ' آية).\n— الشرح أعلاه مولَّد بالذكاء الاصطناعي؛ رجّعي للتفاسير الآبائية للتأكد.';
         }
         if (oldWorker) all += '\n⚠️ الـ Worker قد يكون نسخة قديمة — حدّثيه لآخر إصدار.';
-        all = (typeof enrichTafsirHardWords==='function' ? enrichTafsirHardWords(all, verses) : all);
+        all = (typeof enrichTafsirHardWords==='function' ? enrichTafsirHardWords(all, verses, book, ch) : all);
         out.textContent = (typeof cleanTafsirArabic==='function' ? cleanTafsirArabic(all) : all);
         try { window._lastTafsir = { ref: ref, content: all }; } catch (e1) {}
         try { if (typeof ensureBcTafsirActions==='function') ensureBcTafsirActions(book, ch, all); } catch (eAct) {}
@@ -10307,7 +10307,7 @@ function khRunChapterAi(book, ch, verses, body, out) {
 
       function buildPayload(p, partNum, totalParts) {
         var lex = [];
-        try { lex = buildChapterLexiconAssist(p.raw); } catch (e2) {}
+        try { lex = buildChapterLexiconAssist(p.raw, book, ch); } catch (e2) {}
         return {
           mode: 'chapter', chapter: true, ref: ref, book: book, chapterNumber: ch,
           verseText: p.lines.join('\n'), verseCount: totalV, fromVerse: p.from, toVerse: p.to,
@@ -10444,7 +10444,7 @@ function khRunChapterAi(book, ch, verses, body, out) {
           return;
         }
         var body = (typeof generateOrthodoxChapterTafsir === 'function')
-          ? generateOrthodoxChapterTafsir(book, ch, verses)
+          ? enrichTafsirHardWords(generateOrthodoxChapterTafsir(book, ch, verses), verses, book, ch)
           : ('تفسير ' + book + ' ' + ch);
         if (out) {
           out.style.display = 'block';
@@ -20126,7 +20126,16 @@ function showDesignSavePreview(url, name, silent, blob) {
 };
 
 
-  var ORIGIN_HINTS = {
+  /* كلمات سفري إرميا ومراثي إرميا */
+var KH_BOOK_WORDS = {"إرميا": [["1:11", "اللوز", "شجر يزهر مبكرًا"], ["1:13", "القدر", "وعاء الطبخ"], ["2:13", "مشقوقة", "متصدّعة لا تحفظ الماء"], ["2:20", "الربط", "جمع رباط، أي قيود"], ["2:23", "البكرة", "ناقة فتيّة"], ["2:24", "متعودة", "ألفت المكان"], ["4:3", "البور", "أرض غير مزروعة"], ["5:8", "سائب", "مُطلَق بلا قيد"], ["5:27", "القفص", "وعاء الطيور المحبوسة"], ["6:7", "تنبع", "تفور وتخرج"], ["6:29", "المنفاخ", "أداة نفخ النار"], ["6:29", "السبك", "إذابة المعدن وتنقيته"], ["7:18", "أقراص", "خبز مستدير"], ["8:7", "اللقلق", "طائر مهاجر طويل الساقين"], ["9:2", "مبيت", "مكان قضاء الليل"], ["12:5", "كبرياء", "تعالٍ وعظمة"], ["13:23", "رقط", "بقع على الجلد"], ["17:1", "الألماس", "حجر شديد الصلابة"], ["19:1", "قارورة", "وعاء من الفخار"], ["22:14", "فسيح", "واسع"], ["22:14", "المغرة", "طين أحمر يُدهن به"], ["31:29", "الحصرم", "عنب لم ينضج"], ["31:29", "ضرس", "خدرت الأسنان من الحموضة"], ["36:22", "الكانون", "موقد"], ["36:23", "المبراة", "أداة بَرْي القلم"], ["38:6", "الوحل", "طين رخو"], ["38:11", "الأسمال", "ثياب بالية"], ["43:9", "الملاط", "طين يُستعمل في البناء"], ["43:9", "الملبن", "قالب الطوب"], ["46:4", "الجواشن", "جمع جوشن، درع الصدر"], ["48:11", "الدردي", "ثُفل الخمر المترسّب"], ["51:34", "الجوف", "الداخل"]], "مراثي إرميا": [["1:1", "الأميرة", "ابنة الملك، ذات الرئاسة"], ["1:12", "عابر", "مارّ بالطريق"], ["2:11", "الكبد", "عضو في الجسد، يُقصد به أعمق المشاعر"], ["2:14", "الغرور", "خداع"], ["3:13", "النبال", "جمع نبل، أي سهام"], ["3:13", "الكنانة", "جعبة السهام"], ["3:16", "جرش", "سحق بخشونة"], ["3:16", "الحصى", "حجارة صغيرة"], ["3:16", "كبس", "ضغط بقوة"], ["3:45", "نفاية", "ما يُرمى ولا قيمة له"], ["4:3", "بنات آوى", "حيوان بري يشبه الثعلب"], ["4:3", "الجراء", "جمع جرو، ولد الكلب أو الذئب"], ["4:7", "النذراء", "جمع نذير، أي المكرَّسون"], ["4:10", "الحنائن", "جمع حنون"], ["4:14", "تلوث", "اتّسخ وتنجّس"]]};
+Object.keys(KH_BOOK_WORDS).forEach(function (book) {
+  KH_BOOK_WORDS[book].forEach(function (r) {
+    var m = r[2] + ' (' + book + ' ' + r[0] + ')';
+    BIBLE_LEXICON[r[1]] = BIBLE_LEXICON[r[1]] ? BIBLE_LEXICON[r[1]] + '؛ ' + m : m;
+  });
+});
+
+var ORIGIN_HINTS = {
    'الله': { lang: 'عبري', note: 'إيلوهيم (H430) — صيغة جمع تعظيم أو جلالة لله الواحد.' },
    'اله': { lang: 'عبري', note: 'إيل / إيلوهيم — الله.' },
    'الرب': { lang: 'عبري', note: 'يهوه (H3068) أو أدوناي — الاسم العهد أو السيد.' },
@@ -20268,65 +20277,41 @@ function showDesignSavePreview(url, name, silent, blob) {
     'إذا احتجت مصطلحًا لاهوتيًا فعبّر عنه بالعربية فقط دون كتابة أجنبية بين الأقواس.'
   ].join(' ');
 
-    function buildChapterLexiconAssist(versesArr) {
-    var out = [];
-    var seen = {};
-    var sources = [];
-    try { if (typeof SIMPLE_BIBLE_HINTS === 'object' && SIMPLE_BIBLE_HINTS) sources.push(SIMPLE_BIBLE_HINTS); } catch (e0) {}
-    try { if (typeof BIBLE_LEXICON === 'object' && BIBLE_LEXICON) sources.push(BIBLE_LEXICON); } catch (e1) {}
-    if (!sources.length) return out;
-    var text = '';
-    if (typeof versesArr === 'string') text = versesArr;
-    else if (Array.isArray(versesArr)) text = versesArr.map(function (v) {
-      if (v && typeof v === 'object') return String(v.text || v.verse || v.t || '');
-      return String(v || '');
-    }).join(' ');
-    else text = String(versesArr || '');
-    var plain = text;
-    try { if (typeof stripTashkeel === 'function') plain = stripTashkeel(text); } catch (e2) {}
-    try { if (typeof khStripTashkeel === 'function') plain = khStripTashkeel(plain); } catch (e2b) {}
-    plain = String(plain).replace(/[^\u0600-\u06FF\s]/g, ' ');
-    function addFrom(src) {
-      var keys = Object.keys(src || {}).sort(function (a, b) { return b.length - a.length; });
-      for (var i = 0; i < keys.length && out.length < 28; i++) {
-        var k = keys[i];
-        var kk = k;
-        try { if (typeof stripTashkeel === 'function') kk = stripTashkeel(k); } catch (e3) {}
-        try { if (typeof khStripTashkeel === 'function') kk = khStripTashkeel(kk); } catch (e3b) {}
-        kk = String(kk || '').replace(/^ال/, '');
-        if (!kk || kk.length < 2 || seen[kk]) continue;
-        // مطابقة مرنة
-        if (plain.indexOf(kk) === -1 && plain.indexOf(String(k)) === -1) continue;
-        var raw = src[k];
-        var m = '';
-        if (raw && typeof raw === 'object') {
-          m = String(raw.simple || raw.gloss || raw.meaning || raw.ar || '').trim();
-        } else {
-          m = String(raw || '').trim();
-        }
-        if (!m || m.length < 2 || m === '[object Object]') continue;
-        if (/استغراق|أفراد الجنس/.test(m)) continue;
-        seen[kk] = 1;
-        m = m.replace(/\s*\([^)]*\d+:\d+[^)]*\)\s*$/, '').trim();
-        out.push({ word: k, meaning: m });
-      }
-    }
-    sources.forEach(addFrom);
-    return out;
+    function buildChapterLexiconAssist(versesArr, book, chapter) {
+  function norm(x) { return String(x || '').replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[أإآ]/g, 'ا'); }
+  var bk = norm(book), ch = parseInt(chapter, 10);
+  var list = /مراثي/.test(bk) ? KH_BOOK_WORDS['مراثي إرميا'] : (/ارميا/.test(bk) ? KH_BOOK_WORDS['إرميا'] : null);
+  if (list) {
+    return list.filter(function (r) { return parseInt(r[0], 10) === ch; })
+      .map(function (r) { return { word: r[1], meaning: r[2] + ' (آية ' + r[0].split(':')[1] + ')' }; });
   }
+  var text = Array.isArray(versesArr) ? versesArr.map(function (v) { return v && typeof v === 'object' ? (v.text || v.verse || v.t || '') : v; }).join(' ') : versesArr;
+  var plain = ' ' + norm(text).replace(/[^\u0621-\u064A\s]/g, ' ').replace(/\s+/g, ' ') + ' ';
+  var skip = { 'اجل': 1 }, out = [], seen = {};
+  Object.keys(SIMPLE_BIBLE_HINTS).forEach(function (k) {
+    var m = String(SIMPLE_BIBLE_HINTS[k]), ref = /\s*\([^)]*\d+:\d+[^)]*\)\s*$/;
+    if (!ref.test(m)) return; /* قوائم الكلمات الصعبة فقط */
+    var kk = norm(k).replace(/^ال/, '');
+    if (kk.length < 3 || skip[kk] || seen[kk]) return;
+    if (!new RegExp(' [وف]?(?:[بلك]?ال|لل|[بلك])?' + kk + ' ').test(plain)) return;
+    seen[kk] = 1;
+    out.push({ word: k, meaning: m.replace(ref, '') });
+  });
+  return out;
+}
 
-  /** بعد التفسير: إكمال معاني الكلمات الصعبة من القاموس إن نقصت */
-  function enrichTafsirHardWords(tafsirText, versesArr) {
+/** بعد التفسير: إكمال معاني الكلمات الصعبة من القاموس إن نقصت */
+  function enrichTafsirHardWords(tafsirText, versesArr, book, chapter) {
     try {
       var t = String(tafsirText || '');
-      var lex = buildChapterLexiconAssist(versesArr || []);
+      var lex = buildChapterLexiconAssist(versesArr || [], book, chapter);
       // أزل أي قسم كلمات صعبة قديم
       t = t.replace(/(?:\r?\n)*\s*الكلمات\s*الصعبة[^\n\r]*(?:\r?\n)[\s\S]*?(?=(?:\r?\n)\s*(?:الدروس|ملخص|تدريب|المعنى الروحي|الرموز|—|✓)|$)/g, '\n');
       t = t.replace(/(?:\r?\n)*\s*##\s*الكلمات\s*الصعبة[\s\S]*?(?=(?:\r?\n)\s*##|(?:\r?\n)\s*الدروس|$)/g, '\n');
       if (!lex.length) {
         return t.replace(/(?:\r?\n){3,}/g, '\n\n').trim();
       }
-      var lines = lex.slice(0, 18).map(function (it) {
+      var lines = lex.map(function (it) {
         return '• ' + it.word + ': ' + it.meaning;
       });
       var block = '\n\nالكلمات الصعبة ومعانيها (من نص هذا الإصحاح فقط):\n' + lines.join('\n');
@@ -20434,6 +20419,7 @@ function showDesignSavePreview(url, name, silent, blob) {
    }
 
    function hardWordsLine(p) {
+    return ''; /* الكلمات بتتجمع مرة واحدة في آخر التفسير */
     try {
       if (typeof BIBLE_LEXICON !== 'object' || !BIBLE_LEXICON) return '';
       var STOP = {'الرب':1,'الله':1,'إسرائيل':1,'اسرائيل':1,'أورشليم':1,'اورشليم':1,'قال':1};
@@ -26560,7 +26546,7 @@ function showVerseInApp(verse) {
   
   // ترقية هادئة للكاش دون ريستارت متكرر
   (function forceUpgradeCache() {
-   var APP_VER = '496';
+   var APP_VER = '497';
    var KEY = 'khalwati_force_v' + APP_VER;
    var htmlVer = (document.documentElement.getAttribute('data-app-ver') || '').trim();
 

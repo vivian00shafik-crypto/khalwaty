@@ -1691,6 +1691,16 @@
     return out;
   }
   async function make(html){
+    if(busy)return;
+    var t0=((html.match(/<title>([\s\S]*?)<\/title>/i)||[])[1]||'خلوتي').trim();
+    var p=box('تحميل PDF');
+    function field(label,type,val){var l=document.createElement('label');l.textContent=label;l.style.cssText='display:block;text-align:right;margin-top:8px;font-size:13px';var i=document.createElement('input');i.type=type;i.value=val;i.style.cssText='display:block;box-sizing:border-box;width:100%;padding:10px;margin-top:4px;border:1.5px solid #c9a227;border-radius:10px;font:15px Cairo,Tahoma,sans-serif';l.appendChild(i);p.appendChild(l);return i;}
+    var now=new Date(),iso=new Date(now-now.getTimezoneOffset()*60000).toISOString().slice(0,10);
+    var d=field('تاريخ اليوم','date',iso),f=field('اسم الملف','text',t0);
+    button(p,'⬇️ تحميل',function(){build(html,f.value.trim()||t0,d.value||iso);});
+    button(p,'إلغاء',close);
+  }
+  async function build(html,name,date){
     if(busy)return;busy=true;var frame;
     try{
       box('جاري تجهيز ملف PDF…');
@@ -1698,7 +1708,8 @@
       html=html.replace(/<script\b[\s\S]*?<\/script>/gi,'');
       frame=document.createElement('iframe');frame.style.cssText='position:fixed;left:-10000px;top:0;width:794px;height:1123px;border:0';document.body.appendChild(frame);
       var doc=frame.contentDocument;doc.open();doc.write(html);doc.close();
-      var st=doc.createElement('style');st.textContent='html,body{background:#fff;margin:0}body{box-sizing:border-box;width:794px;padding:32px!important}.frame{min-height:0!important}*{letter-spacing:0!important}img{max-width:100%}';doc.head.appendChild(st);
+      var head=doc.createElement('div');head.dir='rtl';head.style.cssText='font-size:12px;text-align:right;margin-bottom:8px';head.textContent=name+' — '+date;doc.body.insertBefore(head,doc.body.firstChild);
+      var st=doc.createElement('style');st.textContent='html,body{background:#fff;margin:0}body{box-sizing:border-box;width:794px;padding:32px!important}.frame{min-height:0!important}*{letter-spacing:0!important}img{max-width:100%}.logo img,img[src*="logo.png"]{width:44px!important;max-width:44px!important;height:auto}';doc.head.appendChild(st);
       var ready=true;
       try{await libs();}catch(e){ready=false;}
       await Promise.race([Promise.all([doc.fonts?doc.fonts.ready:0].concat(Array.prototype.map.call(doc.images,function(i){return i.complete?0:new Promise(function(r){i.onload=i.onerror=r;});}))),wait(6000)]);
@@ -1712,7 +1723,7 @@
         pdf.addImage(c.toDataURL('image/jpeg',0.9),'JPEG',0,i?32:0,W,list[i][1]);
         c.width=c.height=0;
       }
-      done(pdf.output('blob'),title.replace(/[\\\/:*?"<>|]+/g,' ').slice(0,80)+'.pdf');
+      done(pdf.output('blob'),(name+' '+date).replace(/[\\\/:*?"<>|]+/g,' ').slice(0,90)+'.pdf');
     }catch(e){console.log('khPdf',e);var p=box('تعذر إنشاء ملف PDF. تأكدي من الإنترنت وجربي تاني.');button(p,'إغلاق',close);}
     finally{busy=false;if(frame)frame.remove();}
   }
@@ -7061,11 +7072,7 @@ function applyWheelLanguage() {
         + "من أجل هذا نسأل ونطلب من صلاحك يا محب البشر أن تسمح لنا أن نكمل هذا اليوم المقدس وكل أيام حياتنا بكل سلام مع خوفك.\n"
         + "يا رب ارحم. يا رب ارحم. يا رب بارك. آمين.",
 
-      tintheno: "قوموا يا بني النور لنسبح رب القوات.\n\n"
-        + "نسبّح ونرفع ونمجّد، ونزيد علوًا ونبارك، ونخدم ونسجد للرب إله الآلهة ولرب الأرباب.\n\n"
-        + "يا رب افتح شفتيّ فيخبر فمي بتسبيحك.\n"
-        + "هلليلويا.\n\n"
-        + "المجد لك يا مخلصنا الصالح، المجد لك يا ملك السلام، هبة السلام كلها من عندك، امنحنا هذا السلام.",
+      tintheno: "(1) قوموا يا بني النور لنسبح رب القوات لكي ينعم علينا بخلاص نفوسنا عندما نقف أمامك جسديا انزع من عقولنا نوم الغفلة\n\nأعطنا يا رب يقظة لكي نفهمَ كيف نقف أمامك وقت الصلاة ونرسلَ لك إلي فوقُ التمجيدَ اللائق\n\nونفوزَ بغفران خطايانا الكثيرة\nالمجد لك يا محب البشر\n\n(2) ها باركوا الرب يا عبيد الرب القائمين في بيت الرب في ديار إلهنا في الليالي ارفعوا أيديكم إلي القدس وباركوا الرب\n\nيبارككم الرب من صهيون الذي خلق السماء والأرض\nالمجد لك يا محب البشر\n\n(3) فلتدن وسيلتي قدامك يا رب كقولك فهمني فلتدخل طلبتي إلى حضرتك يا رب ككلمتك أحيني\n\nتفيض شفتاي السبح إذا ما علمتني حقوقك\n\nلساني ينطق بأقوالك لأن جميع وصاياك عادلة لتكن يدك لتخلصني لأنني اشتهيت وصاياك اشتقت إلي خلاصك يا رب وناموسك هو تلاوتي\n\nتحيا نفسي وتسبحك وأحكامك تعينني ضللتُ مثل الخروف الضال فاطلب عبدك فإني لوصاياك لم أنسَ\n\nالمجد للآب والابن والروح القدس الآن وكل أوان والى دهر الدهور آمين\n\nالمجد للآب والابن والروح القدس منذ الآن والى أبد الآباد كلها آمين\n\nالمجد لك يا محب البشر الصالح السلام لأمك العذراء مع جميع قديسيك المجد لك أيها الثالوث القدوس ارحمنا\n\nفليقم الله وليتبدد جميع أعدائه وليهرب من قدام وجهه كل مبغضي اسمه القدوس\n\nوأما شعبك فليكن بالبركة ألوف ألوف وربوات ربوات يصنعون إرادتك\n\nيا رب افتح شفتي ولينطق فمي بتسبيحك أمين هلليلويا.",
 
       hos1: "الهوس الأول — تسبحة موسى النبي (خروج 15)\n\n"
         + "حينئذ رتّل موسى وبنو إسرائيل هذه التسبحة للرب وقالوا:\n"
@@ -7255,7 +7262,7 @@ function applyWheelLanguage() {
         String(text).replace(/</g, '&lt;') +
         '</div>' +
         '<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">' +
-        '<button type="button" class="save-btn" style="flex:1;background:#5a7d4a;" onclick="speakText && speakText(' + JSON.stringify(text) + ')">🔊 استماع</button>' +
+        '<button type="button" class="save-btn" style="flex:1;background:#5a7d4a;" onclick="speakText && speakText(' + JSON.stringify(text).replace(/"/g,'&quot;') + ')">🔊 استماع</button>' +
         '<button type="button" class="save-btn" style="flex:1;background:#6b5b3e;" onclick="openKiahkPsalmody()">← رجوع</button>' +
         '</div>';
     } catch (e) {
@@ -26553,7 +26560,7 @@ function showVerseInApp(verse) {
   
   // ترقية هادئة للكاش دون ريستارت متكرر
   (function forceUpgradeCache() {
-   var APP_VER = '491';
+   var APP_VER = '496';
    var KEY = 'khalwati_force_v' + APP_VER;
    var htmlVer = (document.documentElement.getAttribute('data-app-ver') || '').trim();
 

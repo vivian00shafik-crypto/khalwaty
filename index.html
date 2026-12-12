@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-app-ver="490" lang="ar" dir="rtl">
+<html data-app-ver="503" lang="ar" dir="rtl">
 <head>
 <script>window.KH_NATIVE = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());</script>
   <meta charset="UTF-8">
@@ -1647,7 +1647,25 @@
     }
 
   </style>
-<style>.service-cross-center,.service-cross-center img{background:transparent!important;box-shadow:none!important;border:none!important;}</style><script>window.KH_APP_VER = '502';</script>
+<style>.service-cross-center,.service-cross-center img{background:transparent!important;box-shadow:none!important;border:none!important;}</style><script>
+window.KH_APP_VER = '503';
+/* تنظيف النسخة المخزّنة القديمة مرة واحدة لكل إصدار (من غير ما يلمس بياناتك المحفوظة) */
+(function () {
+  try {
+    var K = 'kh_clean_v503';
+    if (localStorage.getItem(K)) return;
+    localStorage.setItem(K, '1');
+    var jobs = [];
+    if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+      jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); }));
+    }
+    if (window.caches && caches.keys) {
+      jobs.push(caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); }));
+    }
+    if (jobs.length) Promise.all(jobs).then(function () { location.reload(); }, function () {});
+  } catch (e) {}
+})();
+</script>
 <script>
 /* خلوتي: إنشاء ملف PDF حقيقي وتحميله مباشرة */
 (function(){
@@ -26559,7 +26577,7 @@ function showVerseInApp(verse) {
   
   // ترقية هادئة للكاش دون ريستارت متكرر
   (function forceUpgradeCache() {
-   var APP_VER = '502';
+   var APP_VER = '503';
    var KEY = 'khalwati_force_v' + APP_VER;
    var htmlVer = (document.documentElement.getAttribute('data-app-ver') || '').trim();
 

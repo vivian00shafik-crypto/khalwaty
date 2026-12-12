@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-app-ver="504" lang="ar" dir="rtl">
+<html data-app-ver="505" lang="ar" dir="rtl">
 <head>
 <script>window.KH_NATIVE = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());</script>
   <meta charset="UTF-8">
@@ -1648,11 +1648,11 @@
 
   </style>
 <style>.service-cross-center,.service-cross-center img{background:transparent!important;box-shadow:none!important;border:none!important;}</style><script>
-window.KH_APP_VER = '504';
+window.KH_APP_VER = '505';
 /* تنظيف النسخة المخزّنة القديمة مرة واحدة لكل إصدار (من غير ما يلمس بياناتك المحفوظة) */
 (function () {
   try {
-    var K = 'kh_clean_v504';
+    var K = 'kh_clean_v505';
     if (localStorage.getItem(K)) return;
     localStorage.setItem(K, '1');
     var jobs = [];
@@ -15545,7 +15545,7 @@ const VERSE_BG_COUNT = 68;
     scene = 'sunlit meadow and wildflowers, joyful open sky, bright natural colors, photorealistic';
    else if (/روح|يرف/.test(n))
     scene = 'wind moving over still deep water at dawn, soft mist, presence hovering, mystical natural realism';
-   var prompt = scene + ', no text, no letters, no watermark, no logo, highly detailed, 8k, natural storytelling photograph';
+   var prompt = scene + ', pure scenery only, highly detailed, 8k, clean natural storytelling photograph';
    return prompt;
   }
 
@@ -15670,7 +15670,7 @@ function khAiCursorAdvance(g) {
 }
 function verseDesignVariants(ref, txt) {
    var scene = verseMoodScene(ref, txt);
-   var tail = ', no text, no letters, no watermark, no logo, beautiful composition with empty space for Arabic text overlay, cinematic, highly detailed, photorealistic';
+   var tail = ', pure natural scenery only, calm uncluttered composition with a soft quiet area in the middle, cinematic, highly detailed, photorealistic';
    // الترتيب المطلوب: سماوي → طبيعة → مسيحي → أرض الكتاب → ليل ونجوم
    return [
     { key: 'heavenly', label: '✨ سماوي', prompt: 'heavenly sky with luminous golden rays breaking through soft clouds, divine soft glow, serene ethereal atmosphere, ' + scene + tail },
@@ -15795,6 +15795,7 @@ function verseDesignVariants(ref, txt) {
       b64 = b64.replace(/^data:image\/\w+;base64,/, '');
       var img = new Image();
       img.onload = function () {
+        img._aiGen = true;
         khAiCursorAdvance(g);
         aiGalleryFinish(g, i, img, false);
         if (typeof done === 'function') done();
@@ -16028,9 +16029,10 @@ function verseDesignVariants(ref, txt) {
    var canvas = document.createElement('canvas');
    canvas.width = W; canvas.height = H;
    var ctx = canvas.getContext('2d');
-   var scale = Math.max(W / img.width, H / img.height);
-   var nw = img.width * scale, nh = img.height * scale;
-   ctx.drawImage(img, (W - nw) / 2, (H - nh) / 2, nw, nh);
+   var _sh = img._aiGen ? Math.floor(img.height * 0.86) : img.height;
+   var scale = Math.max(W / img.width, H / _sh);
+   var nw = img.width * scale, nh = _sh * scale;
+   ctx.drawImage(img, 0, 0, img.width, _sh, (W - nw) / 2, (H - nh) / 2, nw, nh);
    // طبقة خفيفة حول منطقة النص فقط
    var g = ctx.createRadialGradient(W * posX / 100, H * posY / 100, 20, W * posX / 100, H * posY / 100, H * 0.42);
    g.addColorStop(0, 'rgba(20,14,8,0.55)');
@@ -26595,7 +26597,7 @@ function showVerseInApp(verse) {
   
   // ترقية هادئة للكاش دون ريستارت متكرر
   (function forceUpgradeCache() {
-   var APP_VER = '504';
+   var APP_VER = '505';
    var KEY = 'khalwati_force_v' + APP_VER;
    var htmlVer = (document.documentElement.getAttribute('data-app-ver') || '').trim();
 

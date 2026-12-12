@@ -1647,7 +1647,8 @@
     }
 
   </style>
-<style>.service-cross-center,.service-cross-center img{background:transparent!important;box-shadow:none!important;border:none!important;}</style><script>
+<style>.service-cross-center,.service-cross-center img{background:transparent!important;box-shadow:none!important;border:none!important;}</style><script>window.KH_APP_VER = '502';</script>
+<script>
 /* خلوتي: إنشاء ملف PDF حقيقي وتحميله مباشرة */
 (function(){
   var H2C='https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
@@ -10296,7 +10297,7 @@ function khRunChapterAi(book, ch, verses, body, out) {
         if (coveredTo < totalV) {
           all += '\n\n⚠️ ملاحظة: تم تفسير الآيات حتى ' + coveredTo + ' من ' + totalV + '. أعيدي المحاولة لتكملة الباقي إن لزم.';
         } else {
-          all += '\n\n✓ اكتمل تفسير الإصحاح (' + totalV + ' آية).\n— الشرح أعلاه مولَّد بالذكاء الاصطناعي؛ رجّعي للتفاسير الآبائية للتأكد.';
+          all += '\n\n✓ اكتمل تفسير الإصحاح (' + totalV + ' آية).\n— الشرح أعلاه مولَّد بالذكاء الاصطناعي؛ رجّعي للتفاسير الآبائية للتأكد.' + ' [نسخة التطبيق ' + (window.KH_APP_VER || '?') + ']';
         }
         if (oldWorker) all += '\n⚠️ الـ Worker قد يكون نسخة قديمة — حدّثيه لآخر إصدار.';
         all = (typeof enrichTafsirHardWords==='function' ? enrichTafsirHardWords(all, verses, book, ch) : all);
@@ -26558,7 +26559,7 @@ function showVerseInApp(verse) {
   
   // ترقية هادئة للكاش دون ريستارت متكرر
   (function forceUpgradeCache() {
-   var APP_VER = '501';
+   var APP_VER = '502';
    var KEY = 'khalwati_force_v' + APP_VER;
    var htmlVer = (document.documentElement.getAttribute('data-app-ver') || '').trim();
 

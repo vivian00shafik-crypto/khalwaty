@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-app-ver="503" lang="ar" dir="rtl">
+<html data-app-ver="504" lang="ar" dir="rtl">
 <head>
 <script>window.KH_NATIVE = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());</script>
   <meta charset="UTF-8">
@@ -1648,11 +1648,11 @@
 
   </style>
 <style>.service-cross-center,.service-cross-center img{background:transparent!important;box-shadow:none!important;border:none!important;}</style><script>
-window.KH_APP_VER = '503';
+window.KH_APP_VER = '504';
 /* تنظيف النسخة المخزّنة القديمة مرة واحدة لكل إصدار (من غير ما يلمس بياناتك المحفوظة) */
 (function () {
   try {
-    var K = 'kh_clean_v503';
+    var K = 'kh_clean_v504';
     if (localStorage.getItem(K)) return;
     localStorage.setItem(K, '1');
     var jobs = [];
@@ -15657,7 +15657,18 @@ const VERSE_BG_COUNT = 68;
    });
    return best ? best.scene : 'cinematic spiritual photograph at golden hour, sacred peaceful atmosphere, soft natural light';
   }
-  function verseDesignVariants(ref, txt) {
+  /* مؤشر الترتيب: بيفتكر التصميم الجاي (من 0 لـ 4) ويكمل من اليوم اللي بعده */
+function khAiCursor() {
+  var n = 0;
+  try { n = parseInt(localStorage.getItem('khalwati_ai_cursor'), 10); } catch (e) {}
+  return (isFinite(n) && n >= 0) ? (n % 5) : 0;
+}
+function khAiCursorAdvance(g) {
+  if (!g || g._advanced) return;
+  g._advanced = true;
+  try { localStorage.setItem('khalwati_ai_cursor', String(((g.cursor || 0) + 1) % 5)); } catch (e) {}
+}
+function verseDesignVariants(ref, txt) {
    var scene = verseMoodScene(ref, txt);
    var tail = ', no text, no letters, no watermark, no logo, beautiful composition with empty space for Arabic text overlay, cinematic, highly detailed, photorealistic';
    // الترتيب المطلوب: سماوي → طبيعة → مسيحي → أرض الكتاب → ليل ونجوم
@@ -15695,6 +15706,7 @@ const VERSE_BG_COUNT = 68;
    return files.length ? files : [''];
   }
   function aiGalleryLocalImage(g, i, cb) {
+ i = (i || 0) + ((g && g.cursor) || 0);
    var ranked = localSceneRanked(g.ref, g.txt);
    function gradient() {
     var W = 768, H = 1024, canvas = document.createElement('canvas');
@@ -15783,6 +15795,7 @@ const VERSE_BG_COUNT = 68;
       b64 = b64.replace(/^data:image\/\w+;base64,/, '');
       var img = new Image();
       img.onload = function () {
+        khAiCursorAdvance(g);
         aiGalleryFinish(g, i, img, false);
         if (typeof done === 'function') done();
       };
@@ -15820,7 +15833,7 @@ const VERSE_BG_COUNT = 68;
         if (!g.offline && finished.every(function (x) { return x.local; }) && g === window._aiGallery) {
           g.note = 'عرضنا تصاميم جاهزة لأن التوليد بالذكاء لم يكتمل. ' + aiGalleryReasonText(g.reason);
         } else if (finished.some(function (x) { return !x.local; })) {
-          g.note = '✓ تم توليد التصاميم بالترتيب: سماوي ← طبيعة ← مسيحي ← أرض الكتاب ← ليل ونجوم';
+          g.note = '✓ تم توليد تصميم «' + ((g.variants[0] && g.variants[0].label) || '') + '». المرة الجاية: ' + ((g.next && g.next.label) || '') + '.';
         }
         paintAIGalleryNote(g);
       }
@@ -15843,7 +15856,7 @@ const VERSE_BG_COUNT = 68;
     // حدّث الرسالة
     try {
       var note = document.getElementById('aiGalNote');
-      if (note) note.textContent = '⏳ جارٍ توليد تصميم «' + (v.label || '') + '» (' + (idx + 1) + '/' + g.variants.length + ')…';
+      if (note) note.textContent = '⏳ جارٍ توليد تصميم «' + (v.label || '') + '»…';
     } catch (eN) {}
     if (g.offline || aiFailedQuota || !TAFSIR_WORKER_URL) {
       aiGalleryLocalImage(g, idx, function (img) {
@@ -15904,11 +15917,11 @@ const VERSE_BG_COUNT = 68;
    var g = window._aiGallery;
    if (!g) return;
    var pc = document.getElementById('prayerContent');
-   document.getElementById('prayerTitle').textContent = '✨ ٥ تصاميم ذكية للآية';
+   document.getElementById('prayerTitle').textContent = '✨ تصميم ذكي للآية';
    var cards = g.variants.map(function (v, i) { return '<div id="aiGalCard' + i + '"></div>'; }).join('');
    var intro = g.offline
-    ? 'لا يوجد إنترنت الآن — هذه ٥ تصاميم جاهزة من التطبيق مناسبة للآية.'
-    : 'التوليد بالترتيب: سماوي ← طبيعة ← مسيحي ← أرض الكتاب ← ليل ونجوم. كل تصميم يظهر عند اكتماله.';
+    ? 'لا يوجد إنترنت الآن — هذا تصميم جاهز من التطبيق مناسب للآية.'
+    : 'بيتولد تصميم واحد في كل مرة بالترتيب: سماوي ← طبيعة ← مسيحي ← أرض الكتاب ← ليل ونجوم، وفي المرة الجاية بيكمل اللي بعده.';
    pc.innerHTML =
     '<div style="text-align:center;">' +
     '<p style="font-size:13px;color:#5a7d4a;margin:0 0 4px;">' + intro + '</p>' +
@@ -15916,7 +15929,7 @@ const VERSE_BG_COUNT = 68;
     '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">' + cards + '</div>' +
     '<div id="aiGalNote" style="margin-top:10px;font-size:12px;color:#8a5a3a;line-height:1.8;text-align:right;"></div>' +
     '<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px;">' +
-     '<button type="button" class="save-btn" onclick="aiGalleryRegenerate()">🔄 ٥ تصاميم جديدة</button>' +
+     '<button type="button" class="save-btn" onclick="aiGalleryRegenerate()">🔄 التصميم التالي</button>' +
      '<button type="button" class="save-btn" style="background:#8a7a60;" onclick="aiGalleryManual()">🎨 التصميم اليدوي</button>' +
     '</div></div>';
    g.variants.forEach(function (v, i) { paintAIGalleryCard(i, g); });
@@ -15993,7 +16006,8 @@ const VERSE_BG_COUNT = 68;
      st.textContent = '@keyframes khalwatiSpin{to{transform:rotate(360deg)}}';
      document.head.appendChild(st);
     }
-    var g = { ref: ref, txt: txt, salt: salt, variants: verseDesignVariants(ref, txt), items: [], offline: (navigator.onLine === false) };
+    var _allV = verseDesignVariants(ref, txt), _cur = khAiCursor();
+    var g = { ref: ref, txt: txt, salt: salt, cursor: _cur, next: _allV[(_cur + 1) % 5], variants: [_allV[_cur]], items: [], offline: (navigator.onLine === false) };
     window._aiGallery = g;
     renderAIGallery();
     aiGalleryRun(g);
@@ -16264,8 +16278,8 @@ const VERSE_BG_COUNT = 68;
     '<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px;">' +
     '<button type="button" class="save-btn" id="aiDesignSaveBtn" style="background:#5a7d4a;">💾 حفظ الصورة</button>' +
     '<button type="button" class="save-btn" id="aiDesignShareBtn" style="background:#6a5a3a;">🎨 فتح في برنامج تصميم</button>' +
-    (window._aiGallery ? '<button type="button" class="save-btn" id="aiGalBackBtn" style="background:#8a7a60;">← التصاميم الخمسة</button>' : '') +
-    '<button type="button" class="save-btn" id="aiDesignAgainBtn">🔄 ٥ تصاميم جديدة</button>' +
+    (window._aiGallery ? '<button type="button" class="save-btn" id="aiGalBackBtn" style="background:#8a7a60;">← رجوع للتصميم</button>' : '') +
+    '<button type="button" class="save-btn" id="aiDesignAgainBtn">🔄 التصميم التالي</button>' +
     '<button type="button" class="save-btn" id="aiDesignManualBtn" style="background:#8a7a60;">🎨 التصميم اليدوي</button>' +
     '</div>' +
     '<p style="font-size:11px;color:#8a7a60;margin:10px 0 0;line-height:1.7;">زر «فتح في برنامج تصميم» يعرض قائمة البرامج الموجودة على موبايلك (مثل Canva وPicsArt وAdobe Express) لتكملي التعديل فيها.</p>';
@@ -16426,6 +16440,8 @@ const VERSE_BG_COUNT = 68;
        });
      }
    } catch (eNewBg) {}
+   var _seenBgSrc = {};
+   try { (READY_KHALWATI_DESIGNS || []).forEach(function (u) { if (u) _seenBgSrc[u] = 1; }); } catch (eSeen) {}
    for (let i = 1; i <= VERSE_BG_COUNT; i++) {
     if (i >= 66 && i <= 68) continue;
     let src = (typeof VERSE_BG_THUMBS !== 'undefined' && VERSE_BG_THUMBS[i]) || VERSE_BACKGROUNDS[i];
@@ -16433,6 +16449,8 @@ const VERSE_BG_COUNT = 68;
       continue;
     }
     if (!src || typeof src !== 'string') continue;
+    if (_seenBgSrc[src]) continue; /* شيل النسخة المكررة */
+    _seenBgSrc[src] = 1;
     const border = (st.bg === i) ? '#c9a227' : '#ddd';
     bgs += `<img src="${src}" data-bg="${i}" onclick="selectVerseBg(${i})" style="width:56px;height:70px;object-fit:cover;border-radius:8px;border:2px solid ${border};margin:3px;cursor:pointer;" alt="خلفية ${i}">`;
    }
@@ -20149,7 +20167,7 @@ function showDesignSavePreview(url, name, silent, blob) {
 
 
   /* كلمات سفري إرميا ومراثي إرميا */
-var KH_BOOK_WORDS = {"إرميا": [["1:11", "اللوز", "شجر يزهر مبكرًا"], ["1:13", "القدر", "وعاء الطبخ"], ["2:13", "مشقوقة", "متصدّعة لا تحفظ الماء"], ["2:20", "الربط", "جمع رباط، أي قيود"], ["2:23", "البكرة", "ناقة فتيّة"], ["2:24", "متعودة", "ألفت المكان"], ["4:3", "البور", "أرض غير مزروعة"], ["5:8", "سائب", "مُطلَق بلا قيد"], ["5:27", "القفص", "وعاء الطيور المحبوسة"], ["6:7", "تنبع", "تفور وتخرج"], ["6:29", "المنفاخ", "أداة نفخ النار"], ["6:29", "السبك", "إذابة المعدن وتنقيته"], ["7:18", "أقراص", "خبز مستدير"], ["8:7", "اللقلق", "طائر مهاجر طويل الساقين"], ["9:2", "مبيت", "مكان قضاء الليل"], ["12:5", "كبرياء", "تعالٍ وعظمة"], ["13:23", "رقط", "بقع على الجلد"], ["17:1", "الألماس", "حجر شديد الصلابة"], ["19:1", "قارورة", "وعاء من الفخار"], ["22:14", "فسيح", "واسع"], ["22:14", "المغرة", "طين أحمر يُدهن به"], ["31:29", "الحصرم", "عنب لم ينضج"], ["31:29", "ضرس", "خدرت الأسنان من الحموضة"], ["36:22", "الكانون", "موقد"], ["36:23", "المبراة", "أداة بَرْي القلم"], ["38:6", "الوحل", "طين رخو"], ["38:11", "الأسمال", "ثياب بالية"], ["43:9", "الملاط", "طين يُستعمل في البناء"], ["43:9", "الملبن", "قالب الطوب"], ["46:4", "الجواشن", "جمع جوشن، درع الصدر"], ["48:11", "الدردي", "ثُفل الخمر المترسّب"], ["51:34", "الجوف", "الداخل"]], "مراثي إرميا": [["1:1", "الأميرة", "ابنة الملك، ذات الرئاسة"], ["1:12", "عابر", "مارّ بالطريق"], ["2:11", "الكبد", "عضو في الجسد، يُقصد به أعمق المشاعر"], ["2:14", "الغرور", "خداع"], ["3:13", "النبال", "جمع نبل، أي سهام"], ["3:13", "الكنانة", "جعبة السهام"], ["3:16", "جرش", "سحق بخشونة"], ["3:16", "الحصى", "حجارة صغيرة"], ["3:16", "كبس", "ضغط بقوة"], ["3:45", "نفاية", "ما يُرمى ولا قيمة له"], ["4:3", "بنات آوى", "حيوان بري يشبه الثعلب"], ["4:3", "الجراء", "جمع جرو، ولد الكلب أو الذئب"], ["4:7", "النذراء", "جمع نذير، أي المكرَّسون"], ["4:10", "الحنائن", "جمع حنون"], ["4:14", "تلوث", "اتّسخ وتنجّس"]], "حزقيال": [["4:2", "المجانق", "جمع منجنيق، آلة حصار"], ["4:9", "الدخن", "حبّ صغير يُطحن"], ["4:9", "الكرسنة", "نبات بقلي يؤكل حبّه"], ["9:2", "الدواة", "وعاء الحبر"], ["9:4", "السمة", "علامة"], ["12:3", "الجلاء", "الإبعاد عن الوطن"], ["13:10", "الطفل", "طين خفيف يُطلى به"], ["13:18", "الوسائد", "جمع وسادة"], ["13:18", "المناديل", "جمع منديل"], ["16:4", "ملّح", "دلك بالملح"], ["16:4", "قمّط", "لفّ بالقماط"], ["16:13", "الحرير", "نسيج ناعم لامع"], ["17:3", "القوادم", "ريش مقدّم الجناح"], ["17:3", "الزغب", "ريش صغير ناعم"], ["21:21", "قلقل", "حرّك واهتزّ"], ["23:6", "الشحنة", "الوالي العسكري"], ["23:15", "مسدلة", "مرخاة"], ["24:6", "الصدأ", "ما يعلو الحديد والنحاس"], ["26:14", "ملساء", "ناعمة"], ["27:5", "الصواري", "جمع صارية، عمود الشراع"], ["27:6", "المجاذيف", "جمع مجداف"], ["27:7", "الشراع", "قماش تدفعه الريح"], ["27:8", "الربان", "قائد السفينة"], ["27:15", "الأبنوس", "خشب أسود ثمين"], ["27:16", "الرقم", "نسج ملوّن"], ["27:24", "البرود", "جمع برد، أي ثياب"], ["27:26", "المجدّف", "من يجدّف بالمجداف"], ["29:4", "الشكائم", "جمع شكيمة، حديدة اللجام"], ["30:21", "الأربطة", "جمع رباط، ضمادات"], ["31:8", "الذلب", "شجر ضخم"], ["37:7", "رعش", "ارتجاف"], ["38:20", "تندك", "تتهدّم"], ["40:3", "قصبة القياس", "أداة قياس طويلة"], ["40:6", "المصطبة", "مكان مرتفع"], ["40:17", "رصفة", "أرضية مبلّطة"], ["40:43", "الكلاليب", "جمع كلّاب، خطاطيف"], ["42:4", "ممشى", "طريق للمشي"], ["43:13", "الحضن", "قاعدة المذبح"], ["45:13", "السدس", "جزء من ستة"], ["47:3", "الكعب", "عظم مفصل القدم"], ["47:5", "السباحة", "العوم"]]};
+var KH_BOOK_WORDS = {"إرميا": [["1:11", "اللوز", "شجر يزهر مبكرًا"], ["1:13", "القدر", "وعاء الطبخ"], ["2:13", "مشقوقة", "متصدّعة لا تحفظ الماء"], ["2:20", "الربط", "جمع رباط، أي قيود"], ["2:23", "البكرة", "ناقة فتيّة"], ["2:24", "متعودة", "ألفت المكان"], ["4:3", "البور", "أرض غير مزروعة"], ["5:8", "سائب", "مُطلَق بلا قيد"], ["5:27", "القفص", "وعاء الطيور المحبوسة"], ["6:7", "تنبع", "تفور وتخرج"], ["6:29", "المنفاخ", "أداة نفخ النار"], ["6:29", "السبك", "إذابة المعدن وتنقيته"], ["7:18", "أقراص", "خبز مستدير"], ["8:7", "اللقلق", "طائر مهاجر طويل الساقين"], ["9:2", "مبيت", "مكان قضاء الليل"], ["12:5", "كبرياء", "تعالٍ وعظمة"], ["13:23", "رقط", "بقع على الجلد"], ["17:1", "الألماس", "حجر شديد الصلابة"], ["19:1", "قارورة", "وعاء من الفخار"], ["22:14", "فسيح", "واسع"], ["22:14", "المغرة", "طين أحمر يُدهن به"], ["31:29", "الحصرم", "عنب لم ينضج"], ["31:29", "ضرس", "خدرت الأسنان من الحموضة"], ["36:22", "الكانون", "موقد"], ["36:23", "المبراة", "أداة بَرْي القلم"], ["38:6", "الوحل", "طين رخو"], ["38:11", "الأسمال", "ثياب بالية"], ["43:9", "الملاط", "طين يُستعمل في البناء"], ["43:9", "الملبن", "قالب الطوب"], ["46:4", "الجواشن", "جمع جوشن، درع الصدر"], ["48:11", "الدردي", "ثُفل الخمر المترسّب"], ["51:34", "الجوف", "الداخل"]], "مراثي إرميا": [["1:1", "الأميرة", "ابنة الملك، ذات الرئاسة"], ["1:12", "عابر", "مارّ بالطريق"], ["2:11", "الكبد", "عضو في الجسد، يُقصد به أعمق المشاعر"], ["2:14", "الغرور", "خداع"], ["3:13", "النبال", "جمع نبل، أي سهام"], ["3:13", "الكنانة", "جعبة السهام"], ["3:16", "جرش", "سحق بخشونة"], ["3:16", "الحصى", "حجارة صغيرة"], ["3:16", "كبس", "ضغط بقوة"], ["3:45", "نفاية", "ما يُرمى ولا قيمة له"], ["4:3", "بنات آوى", "حيوان بري يشبه الثعلب"], ["4:3", "الجراء", "جمع جرو، ولد الكلب أو الذئب"], ["4:7", "النذراء", "جمع نذير، أي المكرَّسون"], ["4:10", "الحنائن", "جمع حنون"], ["4:14", "تلوث", "اتّسخ وتنجّس"]], "حزقيال": [["4:2", "المجانق", "جمع منجنيق، آلة حصار"], ["4:9", "الدخن", "حبّ صغير يُطحن"], ["4:9", "الكرسنة", "نبات بقلي يؤكل حبّه"], ["9:2", "الدواة", "وعاء الحبر"], ["9:4", "السمة", "علامة"], ["12:3", "الجلاء", "الإبعاد عن الوطن"], ["13:10", "الطفل", "طين خفيف يُطلى به"], ["13:18", "الوسائد", "جمع وسادة"], ["13:18", "المناديل", "جمع منديل"], ["16:4", "ملّح", "دلك بالملح"], ["16:4", "قمّط", "لفّ بالقماط"], ["16:13", "الحرير", "نسيج ناعم لامع"], ["17:3", "القوادم", "ريش مقدّم الجناح"], ["17:3", "الزغب", "ريش صغير ناعم"], ["21:21", "قلقل", "حرّك واهتزّ"], ["23:6", "الشحنة", "الوالي العسكري"], ["23:15", "مسدلة", "مرخاة"], ["24:6", "الصدأ", "ما يعلو الحديد والنحاس"], ["26:14", "ملساء", "ناعمة"], ["27:5", "الصواري", "جمع صارية، عمود الشراع"], ["27:6", "المجاذيف", "جمع مجداف"], ["27:7", "الشراع", "قماش تدفعه الريح"], ["27:8", "الربان", "قائد السفينة"], ["27:15", "الأبنوس", "خشب أسود ثمين"], ["27:16", "الرقم", "نسج ملوّن"], ["27:24", "البرود", "جمع برد، أي ثياب"], ["27:26", "المجدّف", "من يجدّف بالمجداف"], ["29:4", "الشكائم", "جمع شكيمة، حديدة اللجام"], ["30:21", "الأربطة", "جمع رباط، ضمادات"], ["31:8", "الذلب", "شجر ضخم"], ["37:7", "رعش", "ارتجاف"], ["38:20", "تندك", "تتهدّم"], ["40:3", "قصبة القياس", "أداة قياس طويلة"], ["40:6", "المصطبة", "مكان مرتفع"], ["40:17", "رصفة", "أرضية مبلّطة"], ["40:43", "الكلاليب", "جمع كلّاب، خطاطيف"], ["42:4", "ممشى", "طريق للمشي"], ["43:13", "الحضن", "قاعدة المذبح"], ["45:13", "السدس", "جزء من ستة"], ["47:3", "الكعب", "عظم مفصل القدم"], ["47:5", "السباحة", "العوم"]], "دانيال": [["1:5", "وظيفة", "حصّة طعام مقرّرة"], ["2:2", "المجوس", "علماء الفلك والسحر"], ["2:5", "إرب", "قطعة من الجسد"], ["2:31", "هائل", "مخيف عظيم"], ["3:2", "المرازبة", "حكام الولايات الفارسية"], ["3:2", "الشحن", "جمع شحنة، أي ولاة"], ["3:2", "الخزنة", "أمناء الخزائن"], ["3:5", "السنطير", "آلة وترية"], ["3:21", "القبعات", "أغطية الرأس"], ["4:30", "اقتدار", "قدرة وسلطان"], ["5:5", "النبراس", "المصباح"], ["5:5", "الكلس", "جصّ الجدران"], ["5:6", "اصطك", "ارتطم من الخوف"], ["5:12", "إيضاح", "تفسير وكشف"], ["5:12", "العقد", "جمع عقدة، أي المسائل الصعبة"], ["6:7", "النهي", "المنع"], ["6:8", "تنسخ", "تُلغى"], ["6:20", "أسيف", "حزين"], ["6:24", "القعر", "قاع الشيء"], ["8:5", "معتبر", "بارز ملحوظ"], ["8:13", "محرّبة", "مدمّرة"], ["8:18", "مسبوت", "غارق في سُبات"], ["9:25", "الخليج", "خندق محيط بالمدينة"], ["10:9", "مغشيّ عليه", "فاقد الوعي"], ["11:20", "الجابي", "من يجمع الضرائب"], ["11:21", "المداهنة", "نفاق ومجاملة كاذبة"], ["11:45", "الفسطاط", "خيمة كبيرة"], ["12:4", "يتصفح", "يتنقل بين صفحاته"]]};
 Object.keys(KH_BOOK_WORDS).forEach(function (book) {
   KH_BOOK_WORDS[book].forEach(function (r) {
     var m = r[2] + ' (' + book + ' ' + r[0] + ')';
@@ -20302,7 +20320,7 @@ var ORIGIN_HINTS = {
     function buildChapterLexiconAssist(versesArr, book, chapter) {
   function norm(x) { return String(x || '').replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[أإآ]/g, 'ا'); }
   var bk = norm(book), ch = parseInt(chapter, 10);
-  var list = /مراثي/.test(bk) ? KH_BOOK_WORDS['مراثي إرميا'] : (/ارميا/.test(bk) ? KH_BOOK_WORDS['إرميا'] : (/حزقيال/.test(bk) ? KH_BOOK_WORDS['حزقيال'] : null));
+  var list = /مراثي/.test(bk) ? KH_BOOK_WORDS['مراثي إرميا'] : (/ارميا/.test(bk) ? KH_BOOK_WORDS['إرميا'] : (/حزقيال/.test(bk) ? KH_BOOK_WORDS['حزقيال'] : (/دانيال/.test(bk) ? KH_BOOK_WORDS['دانيال'] : null)));
   if (list) {
     return list.filter(function (r) { return parseInt(r[0], 10) === ch; })
       .map(function (r) { return { word: r[1], meaning: r[2] + ' (آية ' + r[0].split(':')[1] + ')' }; });
@@ -24067,9 +24085,9 @@ function generateOrthodoxTafsir(ref, text) {
      <button class="save-btn" style="margin-top:10px;background:#5a7d4a;" onclick="requestNotifyPermission(); showToast(isEn?'Settings saved':'تم حفظ الإعدادات');">${isEn?'Save & request notification permission':'حفظ وطلب إذن الإشعارات'}</button>
      <div style="margin-top:18px;padding:14px;border-radius:14px;border:1.5px solid #c9a227;background:rgba(251,245,231,0.95);">
       <div style="font-weight:800;color:#8b6914;font-size:14px;margin-bottom:6px;">🔑 رمز صاحب التطبيق</div>
-      <p style="font-size:12px;color:#6b5b3e;margin:0 0 8px;line-height:1.7;">اكتبي <b>نفس</b> الرمز الموجود في Cloudflare باسم <b>ADMIN_KEY</b> (مثال: khalwati-v-2026) ثم اضغطي حفظ. يفعّل لكِ 3 صور و2 إصحاح يوميًا.</p>
+      <p style="font-size:12px;color:#6b5b3e;margin:0 0 8px;line-height:1.7;">اكتبي <b>نفس</b> الرمز الموجود في Cloudflare باسم <b>ADMIN_KEY</b> ثم اضغطي حفظ. يفعّل لكِ 3 صور و2 إصحاح يوميًا.</p>
       <div id="adminKeyStatus" style="font-size:13px;font-weight:700;margin:0 0 8px;color:#a65d4a;">❌ غير مفعّل — اكتب الرمز واضغطي حفظ</div>
-      <input id="adminKeyInput" type="text" autocomplete="off" placeholder="مثال: khalwati-v-2026" style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid #d4c4a0;font-family:inherit;font-size:14px;box-sizing:border-box;direction:ltr;text-align:left;">
+      <input id="adminKeyInput" type="text" autocomplete="off" placeholder="" style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid #d4c4a0;font-family:inherit;font-size:14px;box-sizing:border-box;direction:ltr;text-align:left;">
       <button type="button" class="save-btn" style="margin-top:8px;background:#6b5b3e;width:100%;" onclick="window.khSetAdminKey && window.khSetAdminKey((document.getElementById('adminKeyInput')||{}).value||'')">💾 حفظ رمز الصلاحية</button>
       <button type="button" class="save-btn" style="margin-top:6px;background:#a65d4a;width:100%;" onclick="window.khSetAdminKey && window.khSetAdminKey('')">إلغاء الرمز</button>
      </div>
@@ -26577,7 +26595,7 @@ function showVerseInApp(verse) {
   
   // ترقية هادئة للكاش دون ريستارت متكرر
   (function forceUpgradeCache() {
-   var APP_VER = '503';
+   var APP_VER = '504';
    var KEY = 'khalwati_force_v' + APP_VER;
    var htmlVer = (document.documentElement.getAttribute('data-app-ver') || '').trim();
 

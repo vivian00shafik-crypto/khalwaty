@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-app-ver="508" lang="ar" dir="rtl">
+<html data-app-ver="510" lang="ar" dir="rtl">
 <head>
 <script>window.KH_NATIVE = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());</script>
   <meta charset="UTF-8">
@@ -1647,7 +1647,8 @@
     }
 
   </style>
-<style>.service-cross-center,.service-cross-center img{background:transparent!important;box-shadow:none!important;border:none!important;}</style><script>window.KH_APP_VER = '508';</script>
+<style>.service-cross-center,.service-cross-center img{background:transparent!important;box-shadow:none!important;border:none!important;}</style><script>window.KH_APP_VER = '510';
+try { localStorage.setItem('khalwati_lang', 'ar'); } catch (e) {}</script>
 <script>
 /* حفظ صور الخلفيات للاستخدام بدون إنترنت (مرة واحدة، في الخلفية) */
 (function () {
@@ -5172,9 +5173,7 @@ function bibleSpeakText(text, onEnd) {
    '1John':'1 John', '2John':'2 John', '3John':'3 John', Jude:'Jude', Rev:'Revelation'
   };
   window._webChapterCache = window._webChapterCache || {};
-  function getAppLang() {
-   return (localStorage.getItem('khalwati_lang') || 'ar').toLowerCase().indexOf('en') === 0 ? 'en' : 'ar';
-  }
+  function getAppLang() { return 'ar'; }
 
   var UI_STRINGS = {
    ar: {
@@ -5331,7 +5330,8 @@ function applyWheelLanguage() {
 
   }
   function setAppLang(lang) {
-   localStorage.setItem('khalwati_lang', lang === 'en' ? 'en' : 'ar');
+   lang = 'ar';
+   localStorage.setItem('khalwati_lang', 'ar');
    applyAppLanguage();
    if (typeof showToast === 'function') showToast(lang === 'en' ? 'Language: English' : 'اللغة: العربية');
   }
@@ -7270,7 +7270,8 @@ function applyWheelLanguage() {
         '</div>' +
         '<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">' +
         '<button type="button" class="save-btn" style="flex:1;background:#5a7d4a;" onclick="speakText && speakText(' + JSON.stringify(text).replace(/"/g,'&quot;') + ')">🔊 استماع</button>' +
-        '<button type="button" class="save-btn" style="flex:1;background:#6b5b3e;" onclick="openKiahkPsalmody()">← رجوع</button>' +
+'<button type="button" class="save-btn" style="flex:1;background:#a0522d;" onclick="try{window.speechSynthesis&&speechSynthesis.cancel()}catch(e){}">⏹ إيقاف</button>' +
+'<button type="button" class="save-btn" style="flex:1;background:#6b5b3e;" onclick="try{window.speechSynthesis&&speechSynthesis.cancel()}catch(e){}openKiahkPsalmody()">← رجوع</button>' +
         '</div>';
     } catch (e) {
       if (typeof showToast === 'function') showToast('تعذر فتح القسم');
@@ -14334,6 +14335,8 @@ if (window._audioUnlocked) return;
 window._audioUnlocked = true;
 try {
 try {
+if (typeof isHymnPlaying === 'function' && isHymnPlaying()) throw 0;
+
 var sil = new Audio('data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=');
 sil.volume = 0; var sp = sil.play(); if (sp && sp.catch) sp.catch(function () {});
 } catch (eS) {}
@@ -14936,7 +14939,7 @@ if (window.AudioContext || window.webkitAudioContext) {
     document.fonts.load('16px "' + font + '"').catch(function(){});
    }
    document.documentElement.setAttribute('dir', 'rtl');
-   document.documentElement.setAttribute('lang', localStorage.getItem('khalwati_lang') || 'ar');
+   document.documentElement.setAttribute('lang', 'ar');
   }
 
   // خطوط مباشرة من Google (تشتغل حتى لو مجلد fonts مش مرفوع)
@@ -20241,7 +20244,7 @@ var ORIGIN_HINTS = {
    // كلمات عربية صعبة من قاموس التطبيق
    var hard = [];
    try {
-    if (typeof findArabicHardWords === 'function') hard = findArabicHardWords(t) || [];
+    if (typeof findArabicHardWords === 'function') hard = findArabicHardWords(t, r) || [];
    } catch (e0) { hard = []; }
 
    // إن لم يجد: ابحث في BIBLE_LEXICON / ARABIC_BIBLE_GLOSS كلمة كلمة مع تخطي الحروف
@@ -20321,7 +20324,7 @@ var ORIGIN_HINTS = {
   }
   var vt = Array.isArray(versesArr) ? versesArr.map(function (v) { return v && typeof v === 'object' ? (v.text || v.verse || v.t || '') : v; }) : [String(versesArr || '')];
   function plainOf(x) { return ' ' + norm(x).replace(/[^\u0621-\u064A\s]/g, ' ').replace(/\s+/g, ' ') + ' '; }
-  var tags = { 'مز': /مزامير|مزمور/, 'أم': /امثال/, 'نش': /نشيد/, 'جا': /جامعه|جامعة/ };
+  var tags = { 'مز': /مزامير|مزمور|^مز(\s|$)/, 'أم': /امثال|^ام(\s|$)/, 'نش': /نشيد|^نش(\s|$)/, 'جا': /جامعه|جامعة|^جا(\s|$)/ };
   var curTag = '';
   Object.keys(tags).forEach(function (t) { if (tags[t].test(bk)) curTag = t; });
   var skip = { 'اجل': 1 }, out = [], seen = {};
@@ -22523,46 +22526,74 @@ function generateOrthodoxTafsir(ref, text) {
    return String(s || '').replace(/[\u064B-\u0652\u0670\u0640]/g, '');
   }
 
-  function findArabicHardWords(verseText) {
-   var txt = String(verseText || '');
-   var found = [];
-   var seen = {};
-   var keys = Object.keys(ARABIC_BIBLE_GLOSS);
-   // أطول المفاتيح أولًا
-   keys.sort(function (a, b) { return b.length - a.length; });
-   var normTxt = khStripTashkeel(txt);
-   for (var i = 0; i < keys.length; i++) {
-    var k = keys[i];
-    var nk = khStripTashkeel(k);
-    if (nk.length < 2) continue;
-    if (normTxt.indexOf(nk) < 0 && txt.indexOf(k) < 0) continue;
-    if (seen[nk]) continue;
-    seen[nk] = 1;
-    found.push({ word: k, meaning: ARABIC_BIBLE_GLOSS[k] });
-   }
-   // كلمات من الآية نفسها: اجمع توكنات عربية طويلة غير مشروحة
-   var tokens = txt.replace(/[^\u0600-\u06FF\s]/g, ' ').split(/\s+/).filter(Boolean);
-   for (var t = 0; t < tokens.length; t++) {
-    var tok = tokens[t];
-    var nt = khStripTashkeel(tok).replace(/^و/, '').replace(/^ال/, '');
-    if (nt.length < 4) continue;
-    if (seen[nt] || seen[khStripTashkeel(tok)]) continue;
-    // لو موجودة في القاموس بمفتاح مقارب
-    for (var j = 0; j < keys.length; j++) {
-     var kk = khStripTashkeel(keys[j]).replace(/^ال/, '');
-     if (kk === nt || nt.indexOf(kk) === 0 || kk.indexOf(nt) === 0) {
-      if (seen[kk]) break;
-      seen[kk] = 1;
-      seen[nt] = 1;
-      found.push({ word: tok, meaning: ARABIC_BIBLE_GLOSS[keys[j]] });
-      break;
-     }
-    }
-   }
-   return found.slice(0, 12);
+  function findArabicHardWords(verseText, ref) {
+ var txt = String(verseText || '');
+ var found = [], seen = {};
+ function nz(x) { return khStripTashkeel(x).replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/\s+/g, ' ').trim(); }
+ /* 1) كلمات القوائم المعتمدة المسجّلة على نفس الآية بالظبط (سفر + إصحاح + آية) */
+ try {
+  var rm = String(ref || '').replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); }).match(/^(.+?)\s+(\d+)\s*[:：]\s*(\d+)/);
+  if (rm && typeof buildChapterLexiconAssist === 'function') {
+   var vN = parseInt(rm[3], 10), arr = [];
+   for (var q = 1; q < vN; q++) arr.push('');
+   arr.push(txt);
+   buildChapterLexiconAssist(arr, rm[1].replace(/^سفر\s+/, '').trim(), parseInt(rm[2], 10)).forEach(function (it) {
+    var mm = String(it.meaning || '').match(/\(آية\s*(\d+)\)\s*$/);
+    if (mm && parseInt(mm[1], 10) !== vN) return;
+    var k0 = nz(it.word);
+    if (seen[k0]) return;
+    seen[k0] = 1;
+    found.push({ word: it.word, meaning: String(it.meaning || '').replace(/\s*\(آية\s*\d+\)\s*$/, '') });
+   });
   }
+ } catch (eC) {}
+ /* 2) مفردات المعجم المدمج: كلمة كاملة فقط (مع واو/فاء/ب/ل/ك/ال في أولها) وبدون كلمات الربط الشائعة */
+ var STOP = {}; ('علي على في من الي الى عن ان إن هو هي ما لا قد كل هذا هذه ذلك الذي التي الله الرب يا او ثم بل لكن اذا اذ كما حتي عند مع بين لان لانه انت انا نحن هم هما كان كانت يكون اما ايضا هكذا هنا هناك كيف متي اين نعم').split(' ').forEach(function (w) { STOP[nz(w)] = 1; });
+ var keys = Object.keys(ARABIC_BIBLE_GLOSS);
+ var index = {};
+ keys.forEach(function (k) {
+  var nk = nz(k);
+  if (nk.length < 3 || nk.indexOf(' ') >= 0) return;
+  var bare = nk.replace(/^ال/, '');
+  if (bare.length < 3) return;
+  index[nk] = index[nk] || k;
+  if (!index['@' + bare]) index['@' + bare] = k;
+ });
+ var spaced = ' ' + nz(txt).replace(/[^\u0600-\u06FF\s]/g, ' ').replace(/\s+/g, ' ') + ' ';
+ keys.forEach(function (k) { /* مفاتيح من أكتر من كلمة */
+  var nk = nz(k);
+  if (nk.indexOf(' ') < 0 || seen[nk]) return;
+  if (spaced.indexOf(' ' + nk + ' ') >= 0) { seen[nk] = 1; found.push({ word: k, meaning: ARABIC_BIBLE_GLOSS[k] }); }
+ });
+ var tokens = spaced.trim().split(' ').filter(Boolean);
+ tokens.forEach(function (tok) {
+  var cands = [], base = tok.replace(/^[وف]/, '');
+  [tok, base].forEach(function (c) {
+   cands.push(c);
+   var m1 = c.match(/^(?:[بلك]?ال|لل)(.+)$/);
+   if (m1) cands.push(m1[1]);
+   var m2 = c.match(/^[بلك](.+)$/);
+   if (m2) cands.push(m2[1]);
+  });
+  for (var i = 0; i < cands.length; i++) {
+   var c = cands[i];
+   if (c.length < 3) continue;
+   var hit = index[c] || index['@' + c];
+   if (!hit) continue;
+   var bare = c.replace(/^ال/, '');
+   var hadAl = /^(?:[وف]?(?:[بلك]?ال|لل))/.test(tok);
+   if (STOP[bare] && !hadAl) continue;
+   if (STOP[bare] && STOP[nz(tok)]) continue;
+   if (seen[bare]) break;
+   seen[bare] = 1;
+   found.push({ word: hit, meaning: ARABIC_BIBLE_GLOSS[hit] });
+   break;
+  }
+ });
+ return found.slice(0, 12);
+}
 
-  /** تعريب تقريبي للنطق اليوناني/العبري للعرض بالعربي */
+/** تعريب تقريبي للنطق اليوناني/العبري للعرض بالعربي */
   function translitToArabicLetters(tr) {
    var s = String(tr || '').toLowerCase().trim();
    if (!s) return '';
@@ -23470,7 +23501,7 @@ function generateOrthodoxTafsir(ref, text) {
      while (box.firstChild) box.removeChild(box.firstChild);
      box.style.whiteSpace = 'normal';
      var hard = [];
-     try { if (typeof findArabicHardWords === 'function') hard = findArabicHardWords(txt) || []; } catch (eH) {}
+     try { if (typeof findArabicHardWords === 'function') hard = findArabicHardWords(txt, ref) || []; } catch (eH) {}
      var fakeWords = hard.map(function (h) {
       return { word: h.word, lexical: h.meaning, original: '', translit: '', strongs: '', language: 'ar' };
      });
@@ -23992,12 +24023,6 @@ function generateOrthodoxTafsir(ref, text) {
       <button type="button" class="align-btn ${align==='left'?'active':''}" onclick="setAppAlign('left'); openSettings();" title="Left">⇤ ${isEn?'Left':'يسار'}</button>
      </div>
      <button class="save-btn" style="background:#8a7a60;margin-bottom:8px;" onclick="resetTypography()">${isEn?'Reset to defaults':'رجوع للإعدادات الافتراضية'}</button>
-
-     <p style="margin-top:14px;"><strong>${isEn?'Language':'اللغة / Language'}</strong></p>
-     <select id="appLang" style="width:100%;padding:8px;font-family:inherit;" onchange="setAppLang(this.value);">
-      <option value="ar" ${lang==='ar'?'selected':''}>${isEn?'Arabic':'العربية'}</option>
-      <option value="en" ${lang==='en'?'selected':''}>${isEn?'English':'English'}</option>
-     </select>
 
      <p style="margin-top:14px;"><strong>${isEn?'User type (for progress chart)':'نوع المستخدم (للرسم البياني)'}</strong></p>
      <select id="appGender" style="width:100%;padding:8px;font-family:inherit;" onchange="localStorage.setItem('khalwati_gender', this.value); try { var p=serviceItems.find(function(s){return s.id==='progressChart';}); if(p)p.icon=progressIcon(); var k=serviceItems.find(function(s){return s.id==='kyrie';}); if(k)k.icon=kyrieIcon(); if(typeof renderDailyIcons==='function')renderDailyIcons(); if(typeof renderServices==='function')renderServices(); } catch(e){}" >
@@ -26110,8 +26135,7 @@ function playProgressFinalVideo() {
     ['prayerAlarmAudio','hymnAudio','sawtRabina','bibleBgMusic'].forEach(function (id) {
       var a = document.getElementById(id);
       if (!a) return;
-      a.muted = false;
-      try { a.load && a.load(); } catch (e1) {}
+      a.muted = false; /* بدون load(): كانت بتقطع الترنيمة */
     });
    } catch (e2) {}
   }
@@ -26589,7 +26613,7 @@ function showVerseInApp(verse) {
   
   // ترقية هادئة للكاش دون ريستارت متكرر
   (function forceUpgradeCache() {
-   var APP_VER = '508';
+   var APP_VER = '510';
    var KEY = 'khalwati_force_v' + APP_VER;
    var htmlVer = (document.documentElement.getAttribute('data-app-ver') || '').trim();
 
@@ -26929,6 +26953,22 @@ function showVerseInApp(verse) {
   document.addEventListener('touchstart', once, true);
   document.addEventListener('click', once, true);
 })();
+</script>
+<script>
+/* الترنيمة تفصل بعد اختيار أي أيقونة فقط */
+document.addEventListener('click', function (e) {
+  try {
+    var el = e.target && e.target.closest && e.target.closest('.wheel-hotspot, .daily-item');
+    if (!el) return;
+    var h = document.getElementById('hymnAudio');
+    if (!h || h.paused) return;
+    h.pause();
+    window._hymnPlaying = false;
+    try { sessionStorage.setItem('khalwati_hymn_session_done', '1'); } catch (e1) {}
+    var b = document.getElementById('muteBanner'); if (b) b.classList.remove('show');
+    try { if (typeof armJesusVoiceTwoMinutesAfterHymn === 'function') armJesusVoiceTwoMinutesAfterHymn(); } catch (e2) {}
+  } catch (e0) {}
+}, true);
 </script>
 </body>
 </html>

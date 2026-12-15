@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-app-ver="512" lang="ar" dir="rtl">
+<html data-app-ver="513" lang="ar" dir="rtl">
 <head>
 <script>window.KH_NATIVE = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());</script>
   <meta charset="UTF-8">
@@ -1647,7 +1647,7 @@
     }
 
   </style>
-<style>.service-cross-center,.service-cross-center img{background:transparent!important;box-shadow:none!important;border:none!important;}</style><script>window.KH_APP_VER = '512';
+<style>.service-cross-center,.service-cross-center img{background:transparent!important;box-shadow:none!important;border:none!important;}</style><script>window.KH_APP_VER = '513';
 try { localStorage.setItem('khalwati_lang', 'ar'); } catch (e) {}</script>
 <script>
 /* حفظ صور الخلفيات للاستخدام بدون إنترنت (مرة واحدة، في الخلفية) */
@@ -1732,19 +1732,19 @@ try { localStorage.setItem('khalwati_lang', 'ar'); } catch (e) {}</script>
       html=html.replace(/<script\b[\s\S]*?<\/script>/gi,'');
       frame=document.createElement('iframe');frame.style.cssText='position:fixed;left:-10000px;top:0;width:794px;height:1123px;border:0';document.body.appendChild(frame);
       var doc=frame.contentDocument;doc.open();doc.write(html);doc.close();
-      var head=doc.createElement('div');head.dir='rtl';head.style.cssText='font-size:12px;text-align:right;margin-bottom:8px';head.textContent=name+' — '+date;doc.body.insertBefore(head,doc.body.firstChild);
-      var st=doc.createElement('style');st.textContent='html,body{background:#fff;margin:0}body{box-sizing:border-box;width:794px;padding:32px!important}.frame{min-height:0!important}*{letter-spacing:0!important}img{max-width:100%}.logo img,img[src*="logo.png"]{width:44px!important;max-width:44px!important;height:auto}';doc.head.appendChild(st);
+      var head=doc.createElement('div');head.dir='rtl';head.style.cssText='font-size:11px;text-align:right;margin:0 0 2px;color:#7a6a50';head.textContent=date;doc.body.insertBefore(head,doc.body.firstChild);
+      var st=doc.createElement('style');st.textContent='html,body{background:#fff;margin:0}body{box-sizing:border-box;width:794px;padding:10px 24px 4px!important;line-height:1.7!important}.frame{min-height:0!important;padding:10px 14px!important}*{letter-spacing:0!important}img{max-width:100%}.logo{margin:0 0 2px!important}.logo img,img[src*="logo.png"]{width:76px!important;max-width:76px!important;height:auto;display:block;margin:0 auto!important}h1{margin:2px 0 8px!important}h2,h3{margin:8px 0 4px!important}p{margin:4px 0!important}';doc.head.appendChild(st);
       var ready=true;
       try{await libs();}catch(e){ready=false;}
       await Promise.race([Promise.all([doc.fonts?doc.fonts.ready:0].concat(Array.prototype.map.call(doc.images,function(i){return i.complete?0:new Promise(function(r){i.onload=i.onerror=r;});}))),wait(6000)]);
       await wait(500);
       if(!ready){close();frame.contentWindow.focus();frame.contentWindow.print();var old=frame;frame=null;setTimeout(function(){old.remove();},60000);return;}
-      var W=794,H=1060,list=pages(doc,H),pdf=new window.jspdf.jsPDF({unit:'px',format:[W,1123],hotfixes:['px_scaling'],compress:true});
+      var W=794,H=1092,list=pages(doc,H),pdf=new window.jspdf.jsPDF({unit:'px',format:[W,1123],hotfixes:['px_scaling'],compress:true});
       for(var i=0;i<list.length;i++){
         box('جاري تجهيز الصفحة '+(i+1)+' من '+list.length);
         var c=await window.html2canvas(doc.body,{scale:2,useCORS:true,backgroundColor:'#ffffff',x:0,y:list[i][0],width:W,height:list[i][1],windowWidth:W});
         if(i)pdf.addPage([W,1123],'portrait');
-        pdf.addImage(c.toDataURL('image/jpeg',0.9),'JPEG',0,i?32:0,W,list[i][1]);
+        pdf.addImage(c.toDataURL('image/jpeg',0.9),'JPEG',0,i?12:0,W,list[i][1]);
         c.width=c.height=0;
       }
       done(pdf.output('blob'),(name+' '+date).replace(/[\\\/:*?"<>|]+/g,' ').slice(0,90)+'.pdf');
@@ -5760,10 +5760,8 @@ function applyWheelLanguage() {
     }
 
     var body =
-     '<div style="text-align:right;direction:rtl;">' +
-      '<h2 style="text-align:center;margin:0 0 8px;color:#5c4033;font-size:20px;">ملخص تفسير الإصحاح</h2>' +
-      '<p style="text-align:center;color:#8b6914;font-weight:800;margin:0 0 18px;font-size:16px;">' + esc(title) + '</p>' +
-      '<div style="font-size:15px;line-height:1.95;color:#3e2f1c;white-space:pre-wrap;padding:8px 4px;">' +
+'<div style="text-align:right;direction:rtl;">' +
+'<div style="font-size:15px;line-height:1.85;color:#3e2f1c;white-space:pre-wrap;padding:2px 2px;">' +
        esc(text) +
       '</div>' +
      '</div>';
@@ -26703,7 +26701,7 @@ function showVerseInApp(verse) {
   
   // ترقية هادئة للكاش دون ريستارت متكرر
   (function forceUpgradeCache() {
-   var APP_VER = '512';
+   var APP_VER = '513';
    var KEY = 'khalwati_force_v' + APP_VER;
    var htmlVer = (document.documentElement.getAttribute('data-app-ver') || '').trim();
 

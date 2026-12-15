@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-app-ver="513" lang="ar" dir="rtl">
+<html data-app-ver="514" lang="ar" dir="rtl">
 <head>
 <script>window.KH_NATIVE = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());</script>
   <meta charset="UTF-8">
@@ -1647,7 +1647,27 @@
     }
 
   </style>
-<style>.service-cross-center,.service-cross-center img{background:transparent!important;box-shadow:none!important;border:none!important;}</style><script>window.KH_APP_VER = '513';
+<style>.service-cross-center,.service-cross-center img{background:transparent!important;box-shadow:none!important;border:none!important;}</style><script>
+window.KH_APP_VER = '514';
+/* وقت بنظام ١٢ ساعة (ص/م) بأرقام عربية: ١ ٢ ٣ ٤ ٥ ٦ ٧ ٨ ٩ ١٠ ١١ ١٢ */
+window.khFmtTime = function (v) {
+  var m = String(v || '').match(/^(\d{1,2}):(\d{2})/);
+  if (!m) return String(v || '');
+  var h = parseInt(m[1], 10), suf = h >= 12 ? 'م' : 'ص';
+  h = h % 12; if (h === 0) h = 12;
+  return (h + ':' + m[2]).replace(/\d/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.charAt(d); }) + ' ' + suf;
+};
+/* شبكة أمان في التطبيق: أي كلمة فيها حروف غير عربية تتشال، وأي كلمة مبتورة في الآخر تتشال */
+window.khArOnly = function (t) {
+  var F = /[A-Za-z\u00C0-\u024F\u0370-\u03FF\u0400-\u052F\u0590-\u05FF\u0900-\u0DFF\u0E00-\u109F\u1100-\u11FF\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF\uFF21-\uFF5A]/;
+  var lines = String(t || '').split('\n').map(function (line) {
+    var lead = (line.match(/^\s*(?:#{1,6}\s*|[-•*]\s*)?/) || [''])[0];
+    var kept = line.slice(lead.length).split(/\s+/).filter(function (x) { return x && !F.test(x); });
+    var o = kept.join(' ').replace(/\(\s*\)|«\s*»|\[\s*\]/g, '').replace(/\s+([.،؛:؟!])/g, '$1').replace(/\s{2,}/g, ' ').trim();
+    return o ? lead + o : '';
+  });
+  return lines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+};
 try { localStorage.setItem('khalwati_lang', 'ar'); } catch (e) {}</script>
 <script>
 /* حفظ صور الخلفيات للاستخدام بدون إنترنت (مرة واحدة، في الخلفية) */
@@ -12768,7 +12788,7 @@ function openKatameros(dateObj) {
     else if (mark === 'no') symbol = '×';
     var from = data['goalFrom'+i] || '';
     var to = data['goalTo'+i] || '';
-    var time = (from || to) ? (' <span style="color:#8a7a60;font-size:13px;">(' + (from||'…') + ' – ' + (to||'…') + ')</span>') : '';
+    var time = (from || to) ? (' <span style="color:#8a7a60;font-size:13px;">(' + 'من ' + (from ? khFmtTime(from) : '…') + ' إلى ' + (to ? khFmtTime(to) : '…') + ')</span>') : '';
     goals += '<p style="margin:6px 0;line-height:1.8;"><strong style="font-size:18px;">' + symbol + '</strong> ' + String(gText).replace(/</g,'&lt;') + time + '</p>';
    }
    if (!goals) goals = '<p style="color:#8a7a60;">لا توجد أهداف مكتوبة</p>';
@@ -20364,6 +20384,7 @@ var ORIGIN_HINTS = {
   }
 
     function cleanTafsirArabic(s) {
+ s = (typeof khArOnly === 'function') ? khArOnly(s) : s;
     s = String(s || '');
     // إزالة عناوين الماركداون والتنسيق
     s = s.replace(/^#{1,6}\s*/gm, '');
@@ -23449,7 +23470,7 @@ function generateOrthodoxTafsir(ref, text) {
         if (!list.length) { res.textContent = 'ملقيتش معنى واضح لـ«' + q + '». جربي تكتبيها من غير تشكيل أو بصيغة المفرد.'; return; }
         var h = '<div style="font-size:12px;color:#8a7a5a;margin-bottom:6px;">نتيجة البحث عن «' + esc(d.query || q) + '»' + (d.source ? ' — المصدر: ' + esc(d.source) : '') + '</div>';
         list.forEach(function (it) {
-          h += '<div style="padding:8px 0;border-top:1px solid #efe3c3;"><div style="font-weight:700;">' + esc(it.title) + '</div><div>' + esc(it.snippet) + '</div>' +
+          h += '<div style="padding:8px 0;border-top:1px solid #efe3c3;"><div style="font-weight:700;">' + esc(it.title) + '</div><div>' + esc(khArOnly(it.snippet)) + '</div>' +
             (it.link ? '<a href="' + esc(it.link) + '" target="_blank" rel="noopener" style="font-size:12px;color:#5a7d4a;">فتح المصدر</a>' : '') + '</div>';
         });
         res.innerHTML = h;
@@ -23464,12 +23485,12 @@ function khRenderMeaning(box, ref, txt, data) {
   function esc(x) { return String(x || '').replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
   box.style.whiteSpace = 'normal';
   var h = '<div style="padding:12px;border:1px solid #e8d9b5;border-radius:12px;background:#fffdf8;margin-bottom:12px;"><div style="font-weight:700;margin-bottom:6px;">الآية</div><div style="font-size:13px;color:#8a7a5a;">' + esc(ref) + '</div><div style="font-weight:700;line-height:2;margin-top:6px;">' + esc(txt) + '</div></div>';
-  h += '<div style="font-weight:700;margin:10px 0 6px;">المعنى العام للآية</div><div style="padding:12px;border-radius:12px;background:#f3ebdc;border:1px solid #e0d0a8;line-height:2;">' + esc(data.general) + '</div>';
+  h += '<div style="font-weight:700;margin:10px 0 6px;">المعنى العام للآية</div><div style="padding:12px;border-radius:12px;background:#f3ebdc;border:1px solid #e0d0a8;line-height:2;">' + esc(khArOnly(data.general)) + '</div>';
   var ws = data.words || [];
   h += '<div style="font-weight:700;margin:14px 0 6px;">معاني الكلمات الصعبة</div>';
   if (!ws.length) h += '<div style="color:#8a7a5a;">مفيش كلمات صعبة في الآية دي. لو في كلمة محتاجة معنى، ابحثي عنها تحت.</div>';
   ws.forEach(function (w) {
-    h += '<div style="padding:10px 12px;border:1px solid #e8d9b5;border-radius:12px;background:#fffdf8;margin-bottom:8px;"><span style="color:#8a7a5a;">الكلمة:</span> <b>' + esc(w.word) + '</b><div style="margin-top:4px;">' + esc(w.meaning) + '</div>' + (w.src === 'ذكاء اصطناعي' ? '<div style="font-size:11.5px;color:#8a7a5a;margin-top:3px;">شرح تقريبي بالذكاء الاصطناعي — راجعيه</div>' : '') + '</div>';
+    h += '<div style="padding:10px 12px;border:1px solid #e8d9b5;border-radius:12px;background:#fffdf8;margin-bottom:8px;"><span style="color:#8a7a5a;">الكلمة:</span> <b>' + esc(w.word) + '</b><div style="margin-top:4px;">' + esc(khArOnly(w.meaning)) + '</div>' + (w.src === 'ذكاء اصطناعي' ? '<div style="font-size:11.5px;color:#8a7a5a;margin-top:3px;">شرح تقريبي بالذكاء الاصطناعي — راجعيه</div>' : '') + '</div>';
   });
   box.innerHTML = h;
 }
@@ -26701,7 +26722,7 @@ function showVerseInApp(verse) {
   
   // ترقية هادئة للكاش دون ريستارت متكرر
   (function forceUpgradeCache() {
-   var APP_VER = '513';
+   var APP_VER = '514';
    var KEY = 'khalwati_force_v' + APP_VER;
    var htmlVer = (document.documentElement.getAttribute('data-app-ver') || '').trim();
 

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-app-ver="511" lang="ar" dir="rtl">
+<html data-app-ver="512" lang="ar" dir="rtl">
 <head>
 <script>window.KH_NATIVE = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());</script>
   <meta charset="UTF-8">
@@ -1647,7 +1647,7 @@
     }
 
   </style>
-<style>.service-cross-center,.service-cross-center img{background:transparent!important;box-shadow:none!important;border:none!important;}</style><script>window.KH_APP_VER = '511';
+<style>.service-cross-center,.service-cross-center img{background:transparent!important;box-shadow:none!important;border:none!important;}</style><script>window.KH_APP_VER = '512';
 try { localStorage.setItem('khalwati_lang', 'ar'); } catch (e) {}</script>
 <script>
 /* حفظ صور الخلفيات للاستخدام بدون إنترنت (مرة واحدة، في الخلفية) */
@@ -22638,7 +22638,7 @@ function generateOrthodoxTafsir(ref, text) {
 
    // 1) معاني الكلمات العربية الصعبة أولًا
    var hard = [];
-   try { hard = findArabicHardWords(verseText) || []; } catch (eH) { hard = []; }
+   try { hard = findArabicHardWords(verseText, ref) || []; } catch (eH) { hard = []; }
    var words = (data && Array.isArray(data.words)) ? data.words : [];
 
    var wH = document.createElement('div');
@@ -23442,7 +23442,7 @@ function generateOrthodoxTafsir(ref, text) {
     if (!TAFSIR_WORKER_URL) { res.textContent = 'البحث مش متاح دلوقتي.'; return; }
     res.textContent = '⏳ جارٍ البحث عن «' + q + '»…';
     var ctrl = new AbortController(), tm = setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 20000);
-    fetch(TAFSIR_WORKER_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode: 'websearch', query: q }), signal: ctrl.signal })
+    fetch(TAFSIR_WORKER_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode: 'websearch', query: q, verseText: verseText }), signal: ctrl.signal })
       .then(function (r) { return r.json().catch(function () { return null; }); })
       .then(function (d) {
         clearTimeout(tm);
@@ -23460,6 +23460,20 @@ function generateOrthodoxTafsir(ref, text) {
   }
   go.onclick = run;
   inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') run(); });
+}
+
+function khRenderMeaning(box, ref, txt, data) {
+  function esc(x) { return String(x || '').replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+  box.style.whiteSpace = 'normal';
+  var h = '<div style="padding:12px;border:1px solid #e8d9b5;border-radius:12px;background:#fffdf8;margin-bottom:12px;"><div style="font-weight:700;margin-bottom:6px;">الآية</div><div style="font-size:13px;color:#8a7a5a;">' + esc(ref) + '</div><div style="font-weight:700;line-height:2;margin-top:6px;">' + esc(txt) + '</div></div>';
+  h += '<div style="font-weight:700;margin:10px 0 6px;">المعنى العام للآية</div><div style="padding:12px;border-radius:12px;background:#f3ebdc;border:1px solid #e0d0a8;line-height:2;">' + esc(data.general) + '</div>';
+  var ws = data.words || [];
+  h += '<div style="font-weight:700;margin:14px 0 6px;">معاني الكلمات الصعبة</div>';
+  if (!ws.length) h += '<div style="color:#8a7a5a;">مفيش كلمات صعبة في الآية دي. لو في كلمة محتاجة معنى، ابحثي عنها تحت.</div>';
+  ws.forEach(function (w) {
+    h += '<div style="padding:10px 12px;border:1px solid #e8d9b5;border-radius:12px;background:#fffdf8;margin-bottom:8px;"><span style="color:#8a7a5a;">الكلمة:</span> <b>' + esc(w.word) + '</b><div style="margin-top:4px;">' + esc(w.meaning) + '</div>' + (w.src === 'ذكاء اصطناعي' ? '<div style="font-size:11.5px;color:#8a7a5a;margin-top:3px;">شرح تقريبي بالذكاء الاصطناعي — راجعيه</div>' : '') + '</div>';
+  });
+  box.innerHTML = h;
 }
 
 function openWordMeaning() {
@@ -23593,7 +23607,10 @@ function openWordMeaning() {
      return;
     }
 
-    var mCtrl = new AbortController();
+    var _hw = [];
+try { _hw = (typeof findArabicHardWords === 'function' ? findArabicHardWords(txt, ref) : []).map(function (h) { return { word: h.word, meaning: h.meaning }; }); } catch (eHW) {}
+function legacyFlow() {
+var mCtrl = new AbortController();
     var mTm = setTimeout(function () { try { mCtrl.abort(); } catch (e) {} }, 25000);
     fetch(TAFSIR_WORKER_URL, {
      method: 'POST',
@@ -23617,7 +23634,29 @@ function openWordMeaning() {
      clearTimeout(mTm);
      loadDirectStep();
     });
-   } catch (err) {
+   
+}
+status.textContent = '⏳ جارٍ تجهيز المعنى…';
+var aCtrl = new AbortController(), aTm = setTimeout(function () { try { aCtrl.abort(); } catch (e) {} }, 35000);
+fetch(TAFSIR_WORKER_URL, {
+method: 'POST',
+headers: { 'Content-Type': 'application/json' },
+body: JSON.stringify({ mode: 'meaning', ref: ref || '', verseText: txt, hardWords: _hw }),
+signal: aCtrl.signal
+}).then(function (res) { return res.json().catch(function () { return null; }); }).then(function (d) {
+clearTimeout(aTm);
+if (d && d.success && d.general) {
+khRenderMeaning(box, ref, txt, d);
+var wl = (d.words || []).map(function (w, i) { return (i + 1) + ') ' + w.word + ' = ' + w.meaning; }).join('\n');
+window._lastMeaning.content = 'المعنى العام للآية:\n' + d.general + (wl ? '\n\nمعاني الكلمات:\n' + wl : '');
+window._lastMeaning.source = 'ai-meaning';
+status.textContent = 'تم تجهيز المعنى.';
+bindMeaningActions();
+return;
+}
+legacyFlow();
+}).catch(function () { clearTimeout(aTm); legacyFlow(); });
+} catch (err) {
     console.log('openWordMeaning', err);
     showToast('تعذر فتح المعنى اللغوي');
    }
@@ -26664,7 +26703,7 @@ function showVerseInApp(verse) {
   
   // ترقية هادئة للكاش دون ريستارت متكرر
   (function forceUpgradeCache() {
-   var APP_VER = '511';
+   var APP_VER = '512';
    var KEY = 'khalwati_force_v' + APP_VER;
    var htmlVer = (document.documentElement.getAttribute('data-app-ver') || '').trim();
 

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-app-ver="514" lang="ar" dir="rtl">
+<html data-app-ver="516" lang="ar" dir="rtl">
 <head>
 <script>window.KH_NATIVE = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());</script>
   <meta charset="UTF-8">
@@ -1648,7 +1648,7 @@
 
   </style>
 <style>.service-cross-center,.service-cross-center img{background:transparent!important;box-shadow:none!important;border:none!important;}</style><script>
-window.KH_APP_VER = '514';
+window.KH_APP_VER = '516';
 /* وقت بنظام ١٢ ساعة (ص/م) بأرقام عربية: ١ ٢ ٣ ٤ ٥ ٦ ٧ ٨ ٩ ١٠ ١١ ١٢ */
 window.khFmtTime = function (v) {
   var m = String(v || '').match(/^(\d{1,2}):(\d{2})/);
@@ -1668,6 +1668,54 @@ window.khArOnly = function (t) {
   });
   return lines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
 };
+window.khDedupe = (function () {
+function dedupeRepeatedSentences(text) {
+  var HEAD = /^[ \t]*(?:#{1,6}[ \t]*\S|(?:مقدمة|شرح الآيات|الدروس المستفادة|تأمل من وحي الإصحاح|ملخص الإصحاح|تدريب عملي|الكلمات الصعبة[^\n]*)[ \t]*:?$|[—–-]{2,}[^\n]*[—–-]{2,}$)/;
+  function norm(x) {
+    return String(x || '').replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/\u0671/g, 'ا').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+      .replace(/[^\u0621-\u064A0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+  function toks(n) { return n ? n.split(' ').filter(function (w) { return w.length > 1; }) : []; }
+  var kept = []; // {n, set, size}
+  function isDup(n, t) {
+    if (!n) return false;
+    for (var i = 0; i < kept.length; i++) {
+      var k = kept[i];
+      if (k.n === n) return true;
+      if (t.length >= 5 && k.size >= 5) {
+        var set = {}, c = 0, j;
+        for (j = 0; j < t.length; j++) set[t[j]] = 1;
+        var uniq = Object.keys(set);
+        for (j = 0; j < uniq.length; j++) if (k.set[uniq[j]]) c++;
+        if (c / Math.min(uniq.length, k.size) >= 0.8) return true;
+      }
+    }
+    return false;
+  }
+  function add(n, t) {
+    var set = {}; t.forEach(function (w) { set[w] = 1; });
+    kept.push({ n: n, set: set, size: Object.keys(set).length });
+  }
+  var out = [];
+  String(text || '').split('\n').forEach(function (line) {
+    if (!line.trim() || HEAD.test(line)) { out.push(line); return; }
+    var lead = (line.match(/^\s*(?:\d+\s*[.)\-–]\s*|[-•*]\s*)?/) || [''])[0];
+    var body = line.slice(lead.length);
+    var parts = body.match(/[^.؟!؛\n]+[.؟!؛]?\s*/g) || [body];
+    var keep = [];
+    parts.forEach(function (sent) {
+      var n = norm(sent), t = toks(n);
+      if (t.length < 3) { keep.push(sent); return; }
+      if (isDup(n, t)) return;
+      add(n, t); keep.push(sent);
+    });
+    var res = keep.join('').trim();
+    if (res) out.push(lead + res); else if (!keep.length) { /* سطر مكرر بالكامل: يتشال */ }
+  });
+  return out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+
+return dedupeRepeatedSentences; })();
 try { localStorage.setItem('khalwati_lang', 'ar'); } catch (e) {}</script>
 <script>
 /* حفظ صور الخلفيات للاستخدام بدون إنترنت (مرة واحدة، في الخلفية) */
@@ -12809,7 +12857,6 @@ function openKatameros(dateObj) {
     <p>شكراً يارب على: ${data.psalmThanks||''}</p>
     <p>عاوز أقولك يارب: ${data.psalmTell||''}</p>
     <p>طلبة من أجل: ${data.psalmRequest||''}</p>
-    <h3>على المذبح</h3><p>${(data.altar||'').replace(/\n/g,'<br>')}</p>
     <h3>قراءات لمستني</h3><p>${(data.likedReadings||'').replace(/\n/g,'<br>')}</p>
    `;
    printHTML('صفحة اليوم', body);
@@ -20385,6 +20432,7 @@ var ORIGIN_HINTS = {
 
     function cleanTafsirArabic(s) {
  s = (typeof khArOnly === 'function') ? khArOnly(s) : s;
+ s = (typeof khDedupe === 'function') ? khDedupe(s) : s;
     s = String(s || '');
     // إزالة عناوين الماركداون والتنسيق
     s = s.replace(/^#{1,6}\s*/gm, '');
@@ -26722,7 +26770,7 @@ function showVerseInApp(verse) {
   
   // ترقية هادئة للكاش دون ريستارت متكرر
   (function forceUpgradeCache() {
-   var APP_VER = '514';
+   var APP_VER = '516';
    var KEY = 'khalwati_force_v' + APP_VER;
    var htmlVer = (document.documentElement.getAttribute('data-app-ver') || '').trim();
 

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-app-ver="517" lang="ar" dir="rtl">
+<html data-app-ver="518" lang="ar" dir="rtl">
 <head>
 <script>window.KH_NATIVE = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());</script>
   <meta charset="UTF-8">
@@ -1648,7 +1648,7 @@
 
   </style>
 <style>.service-cross-center,.service-cross-center img{background:transparent!important;box-shadow:none!important;border:none!important;}</style><script>
-window.KH_APP_VER = '517';
+window.KH_APP_VER = '518';
 /* وقت بنظام ١٢ ساعة (ص/م) بأرقام عربية: ١ ٢ ٣ ٤ ٥ ٦ ٧ ٨ ٩ ١٠ ١١ ١٢ */
 window.khFmtTime = function (v) {
   var m = String(v || '').match(/^(\d{1,2}):(\d{2})/);
@@ -16211,7 +16211,8 @@ var _mw = 0; lines.forEach(function (ln) { _mw = Math.max(_mw, ctx.measureText(l
 _mw = Math.max(_mw, ctx.measureText(ref || 'آية').width);
 _rect = { x0: cx - _mw / 2 - 16, x1: cx + _mw / 2 + 16, y0: startY - refSize - 12, y1: startY + 14 + refSize + (lines.length - 1) * lineH + size * 0.45 + 12 };
 } catch (eR) {}
-var _sp = khPickLogoSpot(ctx, W, H, lw, lh, _rect);
+var _sp = { x: Math.round(W - lw - margin), y: Math.round(margin) };
+try { if (typeof khPickLogoSpot === 'function') _sp = khPickLogoSpot(ctx, W, H, lw, lh, _rect) || _sp; } catch (eSp) { console.log('logo spot', eSp); }
 var x = _sp.x;
 var y = _sp.y;
       ctx.save();
@@ -26822,7 +26823,7 @@ function showVerseInApp(verse) {
   
   // ترقية هادئة للكاش دون ريستارت متكرر
   (function forceUpgradeCache() {
-   var APP_VER = '517';
+   var APP_VER = '518';
    var KEY = 'khalwati_force_v' + APP_VER;
    var htmlVer = (document.documentElement.getAttribute('data-app-ver') || '').trim();
 

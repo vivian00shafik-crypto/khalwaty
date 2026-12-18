@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-app-ver="518" lang="ar" dir="rtl">
+<html data-app-ver="519" lang="ar" dir="rtl">
 <head>
 <script>window.KH_NATIVE = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());</script>
   <meta charset="UTF-8">
@@ -1648,7 +1648,7 @@
 
   </style>
 <style>.service-cross-center,.service-cross-center img{background:transparent!important;box-shadow:none!important;border:none!important;}</style><script>
-window.KH_APP_VER = '518';
+window.KH_APP_VER = '519';
 /* وقت بنظام ١٢ ساعة (ص/م) بأرقام عربية: ١ ٢ ٣ ٤ ٥ ٦ ٧ ٨ ٩ ١٠ ١١ ١٢ */
 window.khFmtTime = function (v) {
   var m = String(v || '').match(/^(\d{1,2}):(\d{2})/);
@@ -1672,13 +1672,14 @@ window.khArOnly = function (t) {
 /* اختيار مكان اللوجو في التصميم: أعلى يمين (الأصل) أو أعلى/أسفل المنتصف أو الأركان، بحيث لا يغطي النص ولا مناطق الصورة المزدحمة */
 window.khPickLogoSpot = function (ctx, W, H, lw, lh, rect) {
   var m = 14;
+  var textMid = rect ? (rect.y0 + rect.y1) / 2 : H * 0.6;
   var cands = [
-    { k: 'tr', x: W - lw - m, y: m, p: 0 },
-    { k: 'tc', x: Math.round((W - lw) / 2), y: m, p: 4 },
-    { k: 'tl', x: m, y: m, p: 8 },
-    { k: 'bc', x: Math.round((W - lw) / 2), y: H - lh - m, p: 6 },
-    { k: 'br', x: W - lw - m, y: H - lh - m, p: 10 },
-    { k: 'bl', x: m, y: H - lh - m, p: 14 }
+    { k: 'tc', x: Math.round((W - lw) / 2), y: m, p: textMid > H / 2 ? 0 : 10 },
+    { k: 'bc', x: Math.round((W - lw) / 2), y: H - lh - m, p: textMid > H / 2 ? 10 : 0 },
+    { k: 'tr', x: W - lw - m, y: m, p: 8 },
+    { k: 'tl', x: m, y: m, p: 12 },
+    { k: 'br', x: W - lw - m, y: H - lh - m, p: 14 },
+    { k: 'bl', x: m, y: H - lh - m, p: 16 }
   ];
   var pad = 8;
   function energy(c) {
@@ -22667,6 +22668,40 @@ function generateOrthodoxTafsir(ref, text) {
    });
   }
  } catch (eC) {}
+ /* 1b) كلمات القاموس الصعبة الموجودة فعلًا في نص هذه الآية، حتى لو مسجلة على آية تانية في نفس السفر */
+ try {
+  var spaced0 = ' ' + nz(txt).replace(/[^\u0600-\u06FF\s]/g, ' ').replace(/\s+/g, ' ') + ' ';
+  var inVerse = function (word) {
+   var k = nz(word).replace(/^ال/, '');
+   if (k.length < 2) return false;
+   return new RegExp(' [وف]?(?:[بلك]?ال|لل|[بلك])?' + k + ' ').test(spaced0);
+  };
+  var bkn = (typeof rm !== 'undefined' && rm) ? nz(rm[1].replace(/^سفر\s+/, '')) : '';
+  if (bkn && typeof KH_BOOK_WORDS !== 'undefined') {
+   var bestKey = '', bestLen = 0;
+   Object.keys(KH_BOOK_WORDS).forEach(function (bk2) {
+    var nb = nz(bk2);
+    if (bkn.indexOf(nb) >= 0 && nb.length > bestLen) { bestKey = bk2; bestLen = nb.length; }
+   });
+   if (bestKey) KH_BOOK_WORDS[bestKey].forEach(function (r) {
+    var k1 = nz(r[1]);
+    if (seen[k1] || !inVerse(r[1])) return;
+    seen[k1] = 1; found.push({ word: r[1], meaning: r[2] });
+   });
+  }
+  var tagRe = { 'مز': /مزامير|مزمور|^مز( |$)/, 'ام': /امثال|^ام( |$)/, 'نش': /نشيد|^نش( |$)/, 'جا': /جامعه|^جا( |$)/ };
+  var ct = '';
+  Object.keys(tagRe).forEach(function (t) { if (bkn && tagRe[t].test(bkn)) ct = t; });
+  if (ct && typeof SIMPLE_BIBLE_HINTS !== 'undefined') {
+   Object.keys(SIMPLE_BIBLE_HINTS).forEach(function (k) {
+    var mt = String(SIMPLE_BIBLE_HINTS[k]), rm2 = mt.match(/\(([^()\d]*?)\s*(\d+):(\d+)[^()]*\)\s*$/);
+    if (!rm2 || nz(rm2[1]).replace(/[\s.]/g, '') !== ct) return;
+    var k2 = nz(k).replace(/^ال/, '');
+    if (seen[k2] || !inVerse(k)) return;
+    seen[k2] = 1; found.push({ word: k, meaning: mt.replace(/\s*\([^()]*\d+:\d+[^()]*\)\s*$/, '') });
+   });
+  }
+ } catch (eB) {}
  /* 2) مفردات المعجم المدمج: كلمة كاملة فقط (مع واو/فاء/ب/ل/ك/ال في أولها) وبدون كلمات الربط الشائعة */
  var STOP = {}; ('علي على في من الي الى عن ان إن هو هي ما لا قد كل هذا هذه ذلك الذي التي الله الرب يا او ثم بل لكن اذا اذ كما حتي عند مع بين لان لانه انت انا نحن هم هما كان كانت يكون اما ايضا هكذا هنا هناك كيف متي اين نعم').split(' ').forEach(function (w) { STOP[nz(w)] = 1; });
  var keys = Object.keys(ARABIC_BIBLE_GLOSS);
@@ -26823,7 +26858,7 @@ function showVerseInApp(verse) {
   
   // ترقية هادئة للكاش دون ريستارت متكرر
   (function forceUpgradeCache() {
-   var APP_VER = '518';
+   var APP_VER = '519';
    var KEY = 'khalwati_force_v' + APP_VER;
    var htmlVer = (document.documentElement.getAttribute('data-app-ver') || '').trim();
 

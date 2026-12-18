@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-app-ver="520" lang="ar" dir="rtl">
+<html data-app-ver="521" lang="ar" dir="rtl">
 <head>
 <script>window.KH_NATIVE = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());</script>
   <meta charset="UTF-8">
@@ -1648,7 +1648,7 @@
 
   </style>
 <style>.service-cross-center,.service-cross-center img{background:transparent!important;box-shadow:none!important;border:none!important;}</style><script>
-window.KH_APP_VER = '520';
+window.KH_APP_VER = '521';
 /* وقت بنظام ١٢ ساعة (ص/م) بأرقام عربية: ١ ٢ ٣ ٤ ٥ ٦ ٧ ٨ ٩ ١٠ ١١ ١٢ */
 window.khFmtTime = function (v) {
   var m = String(v || '').match(/^(\d{1,2}):(\d{2})/);
@@ -1755,6 +1755,50 @@ window.khNearTextSpot = function (ctx, W, H, lw, lh, rect, cx) {
   list.sort(function (a, b) { return a.score - b.score; });
   window._khLogoSpot = list[0].k;
   return { x: list[0].x, y: list[0].y, k: list[0].k };
+};
+
+/* بحث بالتاريخ في السنكسار: "٥ كيهك" أو "12 ديسمبر" أو "12/12" أو "12/12/2026" */
+window.khParseDateQuery = function (q, refDate) {
+  function nz(x) {
+    return String(x || '').replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); })
+      .replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي')
+      .replace(/\s+/g, ' ').trim();
+  }
+  var t = nz(q), ref = refDate instanceof Date ? refDate : new Date();
+  var cop = [['توت', 1], ['بابه', 2], ['باوبه', 2], ['هاتور', 3], ['هتور', 3], ['كيهك', 4], ['كياك', 4], ['طوبه', 5], ['توبه', 5], ['امشير', 6], ['برمهات', 7], ['برموده', 8], ['بشنس', 9], ['بوونه', 10], ['بونه', 10], ['ابيب', 11], ['مسري', 12], ['النسي', 13]];
+  var gre = [['كانون الثاني', 1], ['كانون الاول', 12], ['تشرين الثاني', 11], ['تشرين الاول', 10], ['يناير', 1], ['فبراير', 2], ['مارس', 3], ['ابريل', 4], ['مايو', 5], ['يونيو', 6], ['يوليو', 7], ['اغسطس', 8], ['سبتمبر', 9], ['اكتوبر', 10], ['نوفمبر', 11], ['ديسمبر', 12], ['شباط', 2], ['اذار', 3], ['نيسان', 4], ['ايار', 5], ['حزيران', 6], ['تموز', 7], ['ايلول', 9]];
+  var isCopticWord = /قبطي|قبطيه|سنكسار/.test(t);
+  var cm = 0, gm = 0, rest = t;
+  for (var i = 0; i < gre.length && !gm; i++) { if (t.indexOf(gre[i][0]) >= 0) { gm = gre[i][1]; rest = rest.replace(gre[i][0], ' '); } }
+  if (!gm) { var mAb = t.match(/(^|\s)اب(\s|$)/); if (mAb && /\d/.test(t) && !/قبطي/.test(t)) { gm = 8; rest = rest.replace(/(^|\s)اب(\s|$)/, ' '); } }
+  if (!gm) for (var j = 0; j < cop.length && !cm; j++) { if (t.indexOf(cop[j][0]) >= 0) { cm = cop[j][1]; rest = rest.replace(cop[j][0], ' '); } }
+  var nums = (rest.match(/\d{1,4}/g) || []).map(Number);
+  var year = 0, day = 0, numMonth = 0;
+  if (cm || gm) {
+    nums.forEach(function (n) { if (n >= 1000) year = n; else if (!day && n >= 1 && n <= 31) day = n; });
+    if (!day) return null;
+  } else {
+    var m = t.match(/(\d{1,2})\s*[\/\-\.]\s*(\d{1,2})(?:\s*[\/\-\.]\s*(\d{2,4}))?/);
+    if (!m) return null;
+    day = parseInt(m[1], 10); numMonth = parseInt(m[2], 10); if (m[3]) year = parseInt(m[3], 10); if (year && year < 100) year += 2000;
+    if (isCopticWord) { cm = numMonth; } else { gm = numMonth; }
+  }
+  if (cm) {
+    if (day < 1 || day > 30 || cm < 1 || cm > 13 || (cm === 13 && day > 6)) return null;
+    var dt = null;
+    for (var kk = 0; kk <= 400 && !dt; kk++) {
+      [kk, -kk].forEach(function (off) {
+        if (dt) return;
+        var cand = new Date(ref.getFullYear(), ref.getMonth(), ref.getDate() + off), cc = gregorianToCoptic(cand);
+        if (cc.day === day && cc.month === cm) dt = cand;
+      });
+    }
+    return dt ? { date: dt, kind: 'coptic' } : null;
+  }
+  if (gm < 1 || gm > 12 || day < 1 || day > 31) return null;
+  var y = year || ref.getFullYear(), g = new Date(y, gm - 1, day);
+  if (g.getMonth() !== gm - 1 || g.getDate() !== day) return null;
+  return { date: g, kind: 'gregorian' };
 };
 window.khDedupe = (function () {
 function dedupeRepeatedSentences(text) {
@@ -11245,9 +11289,9 @@ function openKatameros(dateObj) {
     html += '</div>';
 
     html += '<div style="margin:0 0 14px;padding:12px;border-radius:16px;background:rgba(255,248,230,0.95);border:1px solid rgba(180,150,80,0.35);">';
-    html += '<div style="font-weight:700;color:#5a4a2a;margin-bottom:8px;text-align:center;">🔎 ' + (isEn ? 'Search for a saint' : 'ابحثي عن قديس') + '</div>';
+    html += '<div style="font-weight:700;color:#5a4a2a;margin-bottom:8px;text-align:center;">🔎 ' + (isEn ? 'Search for a saint or date' : 'ابحثي عن قديس أو تاريخ (قبطي أو ميلادي)') + '</div>';
     html += '<div style="display:flex;gap:8px;">';
-    html += '<input id="faithSearchInput" type="search" value="' + esc(searchQ || '') + '" placeholder="' + (isEn ? 'Saint name…' : 'اسم القديس…') + '" style="flex:1;padding:10px 12px;border-radius:12px;border:1px solid #d4c4a0;box-sizing:border-box;font-family:inherit;" />';
+    html += '<input id="faithSearchInput" type="search" value="' + esc(searchQ || '') + '" placeholder="' + (isEn ? 'Saint name or date…' : 'اسم القديس أو التاريخ (٥ كيهك / ١٢ ديسمبر)…') + '" style="flex:1;padding:10px 12px;border-radius:12px;border:1px solid #d4c4a0;box-sizing:border-box;font-family:inherit;" />';
     html += '<button type="button" id="faithSearchBtn" style="padding:10px 14px;border-radius:12px;border:none;background:#6b5b3e;color:#fff;font-weight:700;">' + (isEn ? 'Search' : 'بحث') + '</button>';
     html += '</div>';
     html += '<div id="faithSearchResults" style="margin-top:10px;"></div>';
@@ -11349,7 +11393,15 @@ function openKatameros(dateObj) {
      var box = document.getElementById('faithSearchResults');
      if (!box) return;
      var q = (inp && inp.value || '').trim();
-     if (q.length < 2) {
+     try {
+var _dq = (typeof khParseDateQuery === 'function') ? khParseDateQuery(q, d) : null;
+if (_dq && _dq.date) {
+if (typeof showToast === 'function') { var _du = formatDualDate(_dq.date); showToast('سنكسار ' + _du.coptic); }
+openFaithExamples(_dq.date);
+return;
+}
+} catch (eDq) {}
+if (q.length < 2) {
       box.innerHTML = '<p style="text-align:center;color:#8a7a60;font-size:0.9em;">' + (isEn ? 'Type at least 2 letters' : 'اكتبي حرفين على الأقل') + '</p>';
       return;
      }
@@ -26908,7 +26960,7 @@ function showVerseInApp(verse) {
   
   // ترقية هادئة للكاش دون ريستارت متكرر
   (function forceUpgradeCache() {
-   var APP_VER = '520';
+   var APP_VER = '521';
    var KEY = 'khalwati_force_v' + APP_VER;
    var htmlVer = (document.documentElement.getAttribute('data-app-ver') || '').trim();
 

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-app-ver="535" lang="ar" dir="rtl">
+<html data-app-ver="536" lang="ar" dir="rtl">
 <head>
 <script>window.KH_NATIVE = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());</script>
   <meta charset="UTF-8">
@@ -1648,7 +1648,7 @@
 
   </style>
 <style>.service-cross-center,.service-cross-center img{background:transparent!important;box-shadow:none!important;border:none!important;}</style><script>
-window.KH_APP_VER = '535';
+window.KH_APP_VER = '536';
 /* وقت بنظام ١٢ ساعة (ص/م) بأرقام عربية: ١ ٢ ٣ ٤ ٥ ٦ ٧ ٨ ٩ ١٠ ١١ ١٢ */
 window.khFmtTime = function (v) {
   var m = String(v || '').match(/^(\d{1,2}):(\d{2})/);
@@ -4298,7 +4298,7 @@ try { localStorage.setItem('khalwati_lang', 'ar'); } catch (e) {}</script>
     window.__khVirtRefs.forEach(function (r, i) {
       h += '<div style="margin:6px 0;background:#fffdf8;border-radius:10px;border:1px solid #e8d9b5;overflow:hidden;">' +
         '<div onclick="khVirtueToggle(' + i + ')" style="padding:10px 12px;font-weight:700;color:#3e2f1c;cursor:pointer;display:flex;justify-content:space-between;align-items:center;">' +
-        '<span>' + r + '</span><span id="khVerseArrow' + i + '" style="color:#9C7A2E;font-size:13px;">اضغطي لفتح الآية ▾</span></div>' +
+        '<span>' + khRefHtml(r) + '</span><span id="khVerseArrow' + i + '" style="color:#9C7A2E;font-size:13px;">اضغطي لفتح الآية ▾</span></div>' +
         '<div id="khVerseBody' + i + '" data-open="0" data-loaded="0" style="display:none;padding:4px 12px 12px;border-top:1px dashed #e8d9b5;"></div></div>';
     });
     return h;
@@ -4366,7 +4366,7 @@ try { localStorage.setItem('khalwati_lang', 'ar'); } catch (e) {}</script>
       window.__khVirtRefs.forEach(function (r, i) {
         h += '<div style="margin:6px 0;background:#fffdf8;border-radius:10px;border:1px solid #e8d9b5;overflow:hidden;">' +
           '<div onclick="khVirtueToggle(' + i + ')" style="padding:10px 12px;font-weight:700;color:#3e2f1c;cursor:pointer;display:flex;justify-content:space-between;align-items:center;">' +
-          '<span>' + r + '</span><span id="khVerseArrow' + i + '" style="color:#9C7A2E;font-size:13px;">اضغطي لفتح الآية ▾</span></div>' +
+          '<span>' + khRefHtml(r) + '</span><span id="khVerseArrow' + i + '" style="color:#9C7A2E;font-size:13px;">اضغطي لفتح الآية ▾</span></div>' +
           '<div id="khVerseBody' + i + '" data-open="0" data-loaded="0" style="display:none;padding:4px 12px 12px;border-top:1px dashed #e8d9b5;"></div></div>';
       });
       h += '<p style="font-size:12px;color:#8a7a60;margin:8px 0 0;">اضغطي على أي مرجع لتظهر الآية بنصها (بالشاهد).</p>';
@@ -4386,6 +4386,11 @@ try { localStorage.setItem('khalwati_lang', 'ar'); } catch (e) {}</script>
   }
   function khArDigits(x) { return String(x).replace(/[0-9]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'[+d]; }); }
   function khEscHtml(x) { return String(x == null ? '' : x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function khRefHtml(ref) {
+    var m = String(ref || '').match(/^(.*?)\s*(\d[\d:\-–]*)$/);
+    if (!m || !m[1]) return khEscHtml(ref);
+    return khEscHtml(m[1]) + ' <bdi dir="ltr">' + m[2] + '</bdi>';
+  }
   function khParseVerseRef(ref) {
     var t = String(ref || '').trim();
     var m = t.match(/^(\d)?\s*(.+?)\s+(\d+):(\d+)(?:\s*[-–ـ]\s*(\d+))?$/);
@@ -4399,7 +4404,13 @@ try { localStorage.setItem('khalwati_lang', 'ar'); } catch (e) {}</script>
     return null;
   }
   function khFindBibleBook(pr, books) {
-    var aliases = { 'مزمور': ['مزامير', 'مزمور'], 'إشعياء': ['اشعيا'], 'أعمال': ['اعمال'], 'جامعة': ['جامعه'], 'يهوذا': ['يهوذا'] };
+    var aliases = {
+      'مزمور': ['مزامير', 'مزمور'], 'إشعياء': ['اشعيا'], 'أعمال': ['اعمال'], 'جامعة': ['جامعه'],
+      'يهوذا': ['يهوذا', 'يهودا'], 'فيلبي': ['فيلبي', 'فيليبي'], 'تسالونيكي': ['تسالونيكي', 'تسالونيقي'],
+      'تيموثاوس': ['تيموثاوس', 'تيموثاؤس', 'طيموثاوس'], 'رؤيا': ['رؤيا', 'رويا'], 'ميخا': ['ميخا', 'ميكا'],
+      'كولوسي': ['كولوسي', 'كولوسى', 'كولوسايي'], 'عبرانيين': ['عبرانيين', 'عبرانين'], 'مراثي': ['مراثي'],
+      'غلاطية': ['غلاطيه', 'غلاطيا'], 'نحميا': ['نحميا', 'نحمياء']
+    };
     var cores = (aliases[pr.name] || [pr.name]).map(khNormAr);
     function ordOk(nb) {
       var has1 = /الاول|(^|\s)1(\s|$)|١/.test(nb), has2 = /الثاني|(^|\s)2(\s|$)|٢/.test(nb), has3 = /الثالث|(^|\s)3(\s|$)|٣/.test(nb);
@@ -4440,8 +4451,9 @@ try { localStorage.setItem('khalwati_lang', 'ar'); } catch (e) {}</script>
       shown++;
     }
     if (!shown) return '<p style="margin:8px 0;color:#8a7a60;">لم أجد نص هذا المرجع (' + khEscHtml(ref) + ').</p>';
-    var shahid = pr.whole ? (book.name + ' ' + khArDigits(pr.ch)) : (book.name + ' ' + khArDigits(pr.ch) + ': ' + khArDigits(pr.v1) + (pr.v2 > pr.v1 ? '-' + khArDigits(pr.v2) : ''));
-    out += '<p style="margin:6px 0 10px;text-align:left;direction:rtl;font-weight:800;color:#4B5C45;">(' + khEscHtml(shahid) + ')</p>';
+    var shahidNums = pr.whole ? khArDigits(pr.ch) : (khArDigits(pr.ch) + ':' + khArDigits(pr.v1) + (pr.v2 > pr.v1 ? '-' + khArDigits(pr.v2) : ''));
+    var shahid = khEscHtml(book.name) + ' <bdi dir="ltr">' + shahidNums + '</bdi>';
+    out += '<p style="margin:6px 0 10px;text-align:left;direction:rtl;font-weight:800;color:#4B5C45;">(' + shahid + ')</p>';
     out += '<button type="button" class="save-btn" style="width:100%;margin:0;background:#6a5a3a;" onclick="khVirtueOpenChapter(' + i + ')">📖 افتحي الإصحاح كاملًا</button>';
     return out;
   }
@@ -27530,7 +27542,7 @@ function showVerseInApp(verse) {
   
   // ترقية هادئة للكاش دون ريستارت متكرر
   (function forceUpgradeCache() {
-   var APP_VER = '535';
+   var APP_VER = '536';
    var KEY = 'khalwati_force_v' + APP_VER;
    var RELOAD_KEY = 'khalwati_reloaded_v' + APP_VER;
    var htmlVer = (document.documentElement.getAttribute('data-app-ver') || '').trim();

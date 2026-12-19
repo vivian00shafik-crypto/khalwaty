@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-app-ver="531" lang="ar" dir="rtl">
+<html data-app-ver="532" lang="ar" dir="rtl">
 <head>
 <script>window.KH_NATIVE = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());</script>
   <meta charset="UTF-8">
@@ -1648,7 +1648,7 @@
 
   </style>
 <style>.service-cross-center,.service-cross-center img{background:transparent!important;box-shadow:none!important;border:none!important;}</style><script>
-window.KH_APP_VER = '531';
+window.KH_APP_VER = '532';
 /* وقت بنظام ١٢ ساعة (ص/م) بأرقام عربية: ١ ٢ ٣ ٤ ٥ ٦ ٧ ٨ ٩ ١٠ ١١ ١٢ */
 window.khFmtTime = function (v) {
   var m = String(v || '').match(/^(\d{1,2}):(\d{2})/);
@@ -16714,11 +16714,14 @@ var y = _sp.y;
       ctx.save();
       // خلفية دائرية كريمية
       var lcx = x + lw / 2, lcy = y + lh / 2, lr = Math.max(lw, lh) * 0.55;
-      ctx.beginPath();
-      ctx.arc(lcx, lcy, lr + 3, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(251,245,231,0.95)';
-      ctx.fill();
       ctx.drawImage(logoImg, x, y, lw, lh);
+      // حلقة بيضاء رفيعة فقط حول اللوجو
+      var _rw = Math.max(1.5, Math.max(lw, lh) * 0.025);
+      ctx.beginPath();
+      ctx.arc(lcx, lcy, Math.max(lw, lh) / 2 - _rw / 2, 0, Math.PI * 2);
+      ctx.lineWidth = _rw;
+      ctx.strokeStyle = 'rgba(255,255,255,0.97)';
+      ctx.stroke();
       ctx.restore();
       return true;
     } catch (e2) { return false; }
@@ -17076,7 +17079,7 @@ var y = _sp.y;
        <p style="margin:0;line-height:1.85;white-space:pre-wrap;direction:rtl;unicode-bidi:plaintext;word-wrap:break-word;overflow-wrap:anywhere;">${(st.text||'').replace(/</g,'&lt;')}</p>
       </div>
       <div id="verseDesignLogoWrap" style="position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:5;pointer-events:none;text-align:center;">
-        <img class="khalwati-design-logo" alt="خلوتي" style="height:40px;width:40px;border-radius:50%;object-fit:contain;background:rgba(251,245,231,0.92);box-shadow:0 2px 8px rgba(0,0,0,0.12);display:block;margin:0 auto;" />
+        <img class="khalwati-design-logo" alt="خلوتي" style="height:40px;width:40px;border-radius:50%;object-fit:contain;background:transparent;box-shadow:none;border:1.5px solid rgba(255,255,255,0.97);box-sizing:border-box;display:block;margin:0 auto;" />
       </div>
      </div>
      <p style="font-size:12px;color:#8a7a60;margin:8px 0 4px;">👆 اسحبي النص لوضعه في المكان المناسب</p>
@@ -17470,12 +17473,17 @@ var y = _sp.y;
       ctx.globalAlpha = opts.alpha != null ? opts.alpha : 0.96;
       try {
         var lcx = x + lw / 2, lcy = y + lh / 2, r = Math.max(lw, lh) * 0.55;
-        ctx.beginPath();
-        ctx.arc(lcx, lcy, r + 2, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(251,245,231,0.95)';
-        ctx.fill();
       } catch (eB) {}
       ctx.drawImage(img, x, y, lw, lh);
+      try {
+        // حلقة بيضاء رفيعة فقط حول اللوجو
+        var _rw2 = Math.max(1.5, Math.max(lw, lh) * 0.025);
+        ctx.beginPath();
+        ctx.arc(x + lw / 2, y + lh / 2, Math.max(lw, lh) / 2 - _rw2 / 2, 0, Math.PI * 2);
+        ctx.lineWidth = _rw2;
+        ctx.strokeStyle = 'rgba(255,255,255,0.97)';
+        ctx.stroke();
+      } catch (eRing) {}
       ctx.restore();
     }
     if (_khalwatiLogoImg && _khalwatiLogoImg.complete) paint(_khalwatiLogoImg);
@@ -27473,7 +27481,7 @@ function showVerseInApp(verse) {
   
   // ترقية هادئة للكاش دون ريستارت متكرر
   (function forceUpgradeCache() {
-   var APP_VER = '531';
+   var APP_VER = '532';
    var KEY = 'khalwati_force_v' + APP_VER;
    var RELOAD_KEY = 'khalwati_reloaded_v' + APP_VER;
    var htmlVer = (document.documentElement.getAttribute('data-app-ver') || '').trim();

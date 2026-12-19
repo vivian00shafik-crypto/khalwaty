@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-app-ver="526" lang="ar" dir="rtl">
+<html data-app-ver="527" lang="ar" dir="rtl">
 <head>
 <script>window.KH_NATIVE = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());</script>
   <meta charset="UTF-8">
@@ -1648,7 +1648,7 @@
 
   </style>
 <style>.service-cross-center,.service-cross-center img{background:transparent!important;box-shadow:none!important;border:none!important;}</style><script>
-window.KH_APP_VER = '526';
+window.KH_APP_VER = '527';
 /* وقت بنظام ١٢ ساعة (ص/م) بأرقام عربية: ١ ٢ ٣ ٤ ٥ ٦ ٧ ٨ ٩ ١٠ ١١ ١٢ */
 window.khFmtTime = function (v) {
   var m = String(v || '').match(/^(\d{1,2}):(\d{2})/);
@@ -1732,7 +1732,7 @@ window.khBgHasPeople = function (img) {
 /* اللوجو فوق النص أو تحته على مسافة صغيرة (الأقل ازدحامًا) */
 window.khNearTextSpot = function (ctx, W, H, lw, lh, rect, cx) {
   if (!rect) return null;
-  var gap = 10, edge = 14;
+  var gap = 22, edge = 14;
   var x = Math.max(edge, Math.min(W - lw - edge, Math.round(cx - lw / 2)));
   var above = { k: 'above', x: x, y: Math.round(rect.y0 - lh - gap) };
   var below = { k: 'below', x: x, y: Math.round(rect.y1 + gap) };
@@ -1751,7 +1751,7 @@ window.khNearTextSpot = function (ctx, W, H, lw, lh, rect, cx) {
   }
   var list = [above, below].filter(fits);
   if (!list.length) return null;
-  list.forEach(function (c) { c.score = energy(c) + (c.k === 'above' ? 0 : 4); });
+  list.forEach(function (c) { c.score = energy(c) + (c.k === 'below' ? 0 : 3); });
   list.sort(function (a, b) { return a.score - b.score; });
   window._khLogoSpot = list[0].k;
   return { x: list[0].x, y: list[0].y, k: list[0].k };
@@ -16727,7 +16727,9 @@ var y = _sp.y;
       <div id="verseDesignText" style="position:absolute;left:${st.posX||50}%;top:${st.posY||42}%;transform:translate(-50%,-50%);width:86%;max-width:86%;max-height:88%;overflow:visible;padding:14px 12px;box-sizing:border-box;color:${st.color};text-align:${st.align};font-family:'${st.font}',Cairo,Tahoma,sans-serif;font-size:${st.size}px;line-height:1.85;text-shadow:0 0 5px rgba(255,255,255,.98),0 1px 4px rgba(0,0,0,.4),0 0 2px #fff;cursor:move;user-select:none;direction:rtl;unicode-bidi:plaintext;word-wrap:break-word;overflow-wrap:anywhere;background:rgba(255,253,248,0.18);border-radius:12px;">
        <p style="font-size:${Math.max(12, st.size-4)}px;font-weight:700;margin:0 0 8px;direction:rtl;unicode-bidi:plaintext;word-wrap:break-word;">${(st.ref||'').replace(/</g,'&lt;')}</p>
        <p style="margin:0;line-height:1.85;white-space:pre-wrap;direction:rtl;unicode-bidi:plaintext;word-wrap:break-word;overflow-wrap:anywhere;">${(st.text||'').replace(/</g,'&lt;')}</p>
-       <p style="margin:12px 0 0;font-size:12px;opacity:.8;"><img class="khalwati-design-logo" alt="" style="height:34px;width:34px;border-radius:50%;object-fit:contain;vertical-align:middle;margin:4px;" /> خلوتي</p>
+      </div>
+      <div id="verseDesignLogoWrap" style="position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:5;pointer-events:none;text-align:center;">
+        <img class="khalwati-design-logo" alt="خلوتي" style="height:40px;width:40px;border-radius:50%;object-fit:contain;background:rgba(251,245,231,0.92);box-shadow:0 2px 8px rgba(0,0,0,0.12);display:block;margin:0 auto;" />
       </div>
      </div>
      <p style="font-size:12px;color:#8a7a60;margin:8px 0 4px;">👆 اسحبي النص لوضعه في المكان المناسب</p>
@@ -16752,6 +16754,7 @@ var y = _sp.y;
    enableDesignTextDrag();
    try { document.querySelectorAll('.khalwati-design-logo').forEach(function(im){ var el=document.querySelector('.logo img'); im.src=(el&&el.src)?el.src:(typeof KHALWATI_LOGO_DATA!=='undefined'?KHALWATI_LOGO_DATA:''); }); } catch(eLogoUi) {}
    updateDesignStyle();
+   try { setTimeout(updateDesignLogoPosition, 30); setTimeout(updateDesignLogoPosition, 150); } catch (eLogoPos) {}
    try { addBackToChapterBtn(document.getElementById('prayerContent')); } catch (e) {}
   }
 
@@ -16771,6 +16774,7 @@ var y = _sp.y;
    function applyPos(x, y) {
     window._designState.posX = x;
     window._designState.posY = y;
+    try { updateDesignLogoPosition(); } catch (eDragLogo) {}
     box.style.left = x + '%';
     box.style.top = y + '%';
    }
@@ -16804,7 +16808,54 @@ var y = _sp.y;
    };
   }
 
-  function updateDesignStyle() {
+  function updateDesignLogoPosition() {
+   try {
+    var stage = document.getElementById('verseDesignPreview');
+    var box = document.getElementById('verseDesignText');
+    var wrap = document.getElementById('verseDesignLogoWrap');
+    if (!stage || !box || !wrap) return;
+    var st = window._designState || {};
+    var people = false;
+    try {
+      if (window.KH_PEOPLE_BG && window.KH_PEOPLE_BG[st.bg]) people = true;
+      var bgSrc = (typeof VERSE_BACKGROUNDS !== 'undefined' && VERSE_BACKGROUNDS[st.bg]) || '';
+      if (!people && typeof khBgHasPeople === 'function') people = khBgHasPeople({ src: bgSrc });
+    } catch (e0) {}
+    var sRect = stage.getBoundingClientRect();
+    var bRect = box.getBoundingClientRect();
+    var logoSize = 40;
+    var gap = 16;
+    if (people) {
+      var preferRight = true;
+      try {
+        var boxMidX = (bRect.left + bRect.right) / 2 - sRect.left;
+        if (boxMidX > sRect.width * 0.62) preferRight = false;
+      } catch (e1) {}
+      if (preferRight) {
+        wrap.style.left = 'auto'; wrap.style.right = '12px'; wrap.style.top = '12px';
+        wrap.style.bottom = 'auto'; wrap.style.transform = 'none';
+      } else {
+        wrap.style.left = '50%'; wrap.style.right = 'auto'; wrap.style.top = '12px';
+        wrap.style.bottom = 'auto'; wrap.style.transform = 'translateX(-50%)';
+      }
+    } else {
+      var boxTop = bRect.top - sRect.top;
+      var boxBottom = bRect.bottom - sRect.top;
+      var spaceBelow = sRect.height - boxBottom;
+      var placeBelow = spaceBelow >= logoSize + gap + 8 || spaceBelow >= boxTop;
+      wrap.style.left = '50%'; wrap.style.right = 'auto'; wrap.style.transform = 'translateX(-50%)';
+      if (placeBelow) {
+        wrap.style.top = Math.round(Math.min(sRect.height - logoSize - 8, boxBottom + gap)) + 'px';
+        wrap.style.bottom = 'auto';
+      } else {
+        wrap.style.top = Math.round(Math.max(8, boxTop - gap - logoSize)) + 'px';
+        wrap.style.bottom = 'auto';
+      }
+    }
+   } catch (e) { console.log('updateDesignLogoPosition', e); }
+  }
+
+    function updateDesignStyle() {
    if (!window._designState) return;
    const fontEl = document.getElementById('designFont');
    const sizeEl = document.getElementById('designSize');
@@ -16826,6 +16877,7 @@ var y = _sp.y;
      n.style.setProperty('font-family', '"' + st.font + '", serif', 'important');
     });
    }
+   try { updateDesignLogoPosition(); } catch (eLogoP) {}
   }
 
   function selectVerseBg(i) {
@@ -16849,6 +16901,7 @@ var y = _sp.y;
     if (ce) ce.value = window._designState.color;
    }
    updateDesignStyle();
+   try { setTimeout(updateDesignLogoPosition, 40); } catch (eL2) {}
    document.querySelectorAll('#prayerContent img[onclick^="selectVerseBg"]').forEach((im) => {
     var bi = parseInt(im.getAttribute('data-bg') || '0', 10);
     im.style.borderColor = (bi === i) ? '#c9a227' : '#ddd';
@@ -17014,47 +17067,65 @@ var y = _sp.y;
     opts = opts || {};
     var maxSide = opts.size || Math.round(Math.min(W, H) * 0.12);
     maxSide = Math.max(36, Math.min(maxSide, 110));
-    // مسافة بسيطة من الحواف — أعلى يمين الصورة
     var margin = opts.margin != null ? opts.margin : Math.max(10, Math.round(Math.min(W, H) * 0.022));
-    var pos = opts.pos || 'top-right';
+    var pos = opts.pos || 'auto';
+    var textRect = opts.textRect || null;
+    var textCx = (opts.cx != null) ? opts.cx : (W / 2);
+    var hasPeople = !!opts.hasPeople;
     function paint(img) {
+      var lw, lh, x, y;
       if (!img || !img.naturalWidth) {
         try {
           ctx.save();
           ctx.globalAlpha = 0.9;
           ctx.fillStyle = opts.color || 'rgba(62,47,28,0.92)';
           ctx.font = '700 ' + Math.max(11, Math.round(maxSide * 0.22)) + 'px Cairo, Tahoma, sans-serif';
-          if (pos === 'top-right') {
-            ctx.textAlign = 'right';
-            ctx.textBaseline = 'top';
+          if (hasPeople || pos === 'top-right') {
+            ctx.textAlign = 'right'; ctx.textBaseline = 'top';
             ctx.fillText('خلوتي', W - margin, margin);
+          } else if (pos === 'top-center') {
+            ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+            ctx.fillText('خلوتي', W / 2, margin);
           } else {
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'bottom';
-            ctx.fillText('خلوتي', W / 2, H - margin);
+            ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+            ctx.fillText('خلوتي', textCx, H - margin);
           }
           ctx.restore();
         } catch (e) {}
         return;
       }
       var scale = maxSide / Math.max(img.naturalWidth, img.naturalHeight);
-      var lw = Math.round(img.naturalWidth * scale);
-      var lh = Math.round(img.naturalHeight * scale);
-      var x, y;
-      if (pos === 'top-right') {
-        x = Math.round(W - lw - margin);
-        y = Math.round(margin);
+      lw = Math.round(img.naturalWidth * scale);
+      lh = Math.round(img.naturalHeight * scale);
+      var _sp = null;
+      try {
+        if (hasPeople) {
+          _sp = (typeof khPickLogoSpot === 'function')
+            ? khPickLogoSpot(ctx, W, H, lw, lh, textRect, { only: ['tr', 'tc'], prior: { tr: 0, tc: 6 } })
+            : null;
+          if (!_sp) _sp = { x: Math.round(W - lw - margin), y: Math.round(margin), k: 'tr' };
+        } else if (textRect && typeof khNearTextSpot === 'function') {
+          _sp = khNearTextSpot(ctx, W, H, lw, lh, textRect, textCx)
+            || ((typeof khPickLogoSpot === 'function') ? khPickLogoSpot(ctx, W, H, lw, lh, textRect) : null);
+        }
+      } catch (eSp) { console.log('drawKhalwatiLogo spot', eSp); }
+      if (_sp) { x = _sp.x; y = _sp.y; }
+      else if (pos === 'top-right' || hasPeople) {
+        x = Math.round(W - lw - margin); y = Math.round(margin);
+      } else if (pos === 'top-center') {
+        x = Math.round((W - lw) / 2); y = Math.round(margin);
       } else {
-        x = Math.round((W - lw) / 2);
-        y = Math.round(H - lh - margin);
+        x = Math.round(textCx - lw / 2); y = Math.round(H - lh - margin);
       }
+      x = Math.max(margin, Math.min(W - lw - margin, x));
+      y = Math.max(margin, Math.min(H - lh - margin, y));
       ctx.save();
       ctx.globalAlpha = opts.alpha != null ? opts.alpha : 0.96;
       try {
-        var cx = x + lw / 2, cy = y + lh / 2, r = Math.max(lw, lh) * 0.55;
+        var lcx = x + lw / 2, lcy = y + lh / 2, r = Math.max(lw, lh) * 0.55;
         ctx.beginPath();
-        ctx.arc(cx, cy, r, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(255,253,248,0.62)';
+        ctx.arc(lcx, lcy, r + 2, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(251,245,231,0.95)';
         ctx.fill();
       } catch (eB) {}
       ctx.drawImage(img, x, y, lw, lh);
@@ -17063,6 +17134,7 @@ var y = _sp.y;
     if (_khalwatiLogoImg && _khalwatiLogoImg.complete) paint(_khalwatiLogoImg);
     else getKhalwatiLogoImg(paint);
   }
+
 
 function drawDesign(img) {
      try {
@@ -17171,7 +17243,20 @@ function drawDesign(img) {
       try { img.src = ''; } catch (e3) {}
       getKhalwatiLogoImg(function () {
         try {
-          drawKhalwatiLogo(ctx, W, H, { size: Math.round(Math.min(W, H) * 0.13), margin: Math.round(H * 0.02), alpha: 0.96 });
+          var _textRect = { x0: boxX, y0: boxY, x1: boxX + boxW, y1: boxY + boxH };
+          var _people = false;
+          try {
+            if (typeof khBgHasPeople === 'function') _people = khBgHasPeople(img);
+            if (!_people && window.KH_PEOPLE_BG && window.KH_PEOPLE_BG[st.bg]) _people = true;
+          } catch (eP) {}
+          drawKhalwatiLogo(ctx, W, H, {
+            size: Math.round(Math.min(W, H) * 0.13),
+            margin: Math.round(H * 0.022),
+            alpha: 0.96,
+            textRect: _textRect,
+            cx: cx,
+            hasPeople: _people
+          });
         } catch (eL) {
           try {
             ctx.globalAlpha = 0.9;
@@ -27041,7 +27126,7 @@ function showVerseInApp(verse) {
   
   // ترقية هادئة للكاش دون ريستارت متكرر
   (function forceUpgradeCache() {
-   var APP_VER = '526';
+   var APP_VER = '527';
    var KEY = 'khalwati_force_v' + APP_VER;
    var RELOAD_KEY = 'khalwati_reloaded_v' + APP_VER;
    var htmlVer = (document.documentElement.getAttribute('data-app-ver') || '').trim();

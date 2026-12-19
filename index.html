@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-app-ver="525" lang="ar" dir="rtl">
+<html data-app-ver="526" lang="ar" dir="rtl">
 <head>
 <script>window.KH_NATIVE = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());</script>
   <meta charset="UTF-8">
@@ -1648,7 +1648,7 @@
 
   </style>
 <style>.service-cross-center,.service-cross-center img{background:transparent!important;box-shadow:none!important;border:none!important;}</style><script>
-window.KH_APP_VER = '525';
+window.KH_APP_VER = '526';
 /* وقت بنظام ١٢ ساعة (ص/م) بأرقام عربية: ١ ٢ ٣ ٤ ٥ ٦ ٧ ٨ ٩ ١٠ ١١ ١٢ */
 window.khFmtTime = function (v) {
   var m = String(v || '').match(/^(\d{1,2}):(\d{2})/);
@@ -27041,11 +27041,11 @@ function showVerseInApp(verse) {
   
   // ترقية هادئة للكاش دون ريستارت متكرر
   (function forceUpgradeCache() {
-   var APP_VER = '525';
+   var APP_VER = '526';
    var KEY = 'khalwati_force_v' + APP_VER;
+   var RELOAD_KEY = 'khalwati_reloaded_v' + APP_VER;
    var htmlVer = (document.documentElement.getAttribute('data-app-ver') || '').trim();
 
-   // وحّد باراميتر الإصدار في الرابط بدون إعادة تحميل
    try {
     var u0 = new URL(location.href);
     var qv = u0.searchParams.get('v') || '';
@@ -27056,7 +27056,7 @@ function showVerseInApp(verse) {
     }
    } catch (e) {}
 
-   // تنظيف هادئ للكاش القديم — بدون إعادة تحميل متكررة عند كل فتح
+   /* تنظيف إجباري عند الترقية من أي نسخة أقدم (مثل 524) */
    if (localStorage.getItem(KEY) !== '1') {
     try {
      localStorage.setItem(KEY, '1');
@@ -27065,30 +27065,58 @@ function showVerseInApp(verse) {
        if (k.indexOf('khalwati_force_v') === 0 && k !== KEY) {
         try { localStorage.removeItem(k); } catch (e0) {}
        }
+       if (k.indexOf('khalwati_offline_ready') === 0 && k !== ('khalwati_offline_ready')) {
+        try { localStorage.removeItem(k); } catch (e0b) {}
+       }
       });
+      try { localStorage.removeItem('khalwati_offline_ready'); } catch (e0c) {}
      } catch (eKeys) {}
+
+     var doReload = false;
+     var chain = Promise.resolve();
      if (window.caches) {
-      caches.keys().then(function(keys) {
-       return Promise.all(keys.filter(function(k) {
-        return k.indexOf('khalwati-') === 0 && k !== ('khalwati-v' + APP_VER);
-       }).map(function(k) { return caches.delete(k); }));
-      }).catch(function() {});
+      chain = chain.then(function() {
+       return caches.keys().then(function(keys) {
+        return Promise.all(keys.map(function(k) {
+         try { return caches.delete(k); } catch (eD) { return null; }
+        }));
+       }).catch(function() {});
+      });
+      doReload = true;
      }
+     if ('serviceWorker' in navigator) {
+      chain = chain.then(function() {
+       return navigator.serviceWorker.getRegistrations().then(function(regs) {
+        return Promise.all(regs.map(function(r) {
+         try { return r.unregister(); } catch (eU) { return null; }
+        }));
+       }).catch(function() {});
+      });
+      doReload = true;
+     }
+     chain.then(function() {
+      try {
+       if (doReload && sessionStorage.getItem(RELOAD_KEY) !== '1') {
+        sessionStorage.setItem(RELOAD_KEY, '1');
+        var u = new URL(location.href);
+        u.searchParams.set('v', APP_VER);
+        u.searchParams.set('_r', String(Date.now()));
+        location.replace(u.toString());
+       }
+      } catch (eR) {}
+     });
     } catch (e2) {}
    }
 
    if (!('serviceWorker' in navigator)) return;
 
-   // تأخير بسيط لتسجيل الـSW عشان أول فتحة تبقى أخف
    setTimeout(function() {
    navigator.serviceWorker.register('./sw.js?v=' + APP_VER).then(function(reg) {
-    // فعّل الانتظار بهدوء — بدون إعادة تحميل الصفحة
     if (reg.waiting) {
      try { reg.waiting.postMessage({ type: 'SKIP_WAITING' }); } catch (e3) {}
     }
     try { reg.update(); } catch (e4) {}
 
-    // لا نعمل location.reload على controllerchange (كان سبب الريستارت المتكرر)
     navigator.serviceWorker.ready.then(function(readyReg) {
      setTimeout(function() {
       try {
@@ -27110,7 +27138,7 @@ function showVerseInApp(verse) {
    window.addEventListener('online', function() {
     if (typeof showToast === 'function') showToast('تم الاتصال بالإنترنت');
    });
-  })();
+})();
  </script>
  <script>
   // الملفات التقيلة بتتحمّل بعد ما الصفحة تظهر وتهدا — مش بتوقف أول فتحة

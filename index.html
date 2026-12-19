@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-app-ver="524" lang="ar" dir="rtl">
+<html data-app-ver="525" lang="ar" dir="rtl">
 <head>
 <script>window.KH_NATIVE = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());</script>
   <meta charset="UTF-8">
@@ -1648,7 +1648,7 @@
 
   </style>
 <style>.service-cross-center,.service-cross-center img{background:transparent!important;box-shadow:none!important;border:none!important;}</style><script>
-window.KH_APP_VER = '524';
+window.KH_APP_VER = '525';
 /* وقت بنظام ١٢ ساعة (ص/م) بأرقام عربية: ١ ٢ ٣ ٤ ٥ ٦ ٧ ٨ ٩ ١٠ ١١ ١٢ */
 window.khFmtTime = function (v) {
   var m = String(v || '').match(/^(\d{1,2}):(\d{2})/);
@@ -20584,7 +20584,18 @@ var ORIGIN_HINTS = {
     function buildChapterLexiconAssist(versesArr, book, chapter) {
   function norm(x) { return String(x || '').replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[أإآ]/g, 'ا'); }
   var bk = norm(book), ch = parseInt(chapter, 10);
-  var list = /مراثي/.test(bk) ? KH_BOOK_WORDS['مراثي إرميا'] : (/ارميا/.test(bk) ? KH_BOOK_WORDS['إرميا'] : (/حزقيال/.test(bk) ? KH_BOOK_WORDS['حزقيال'] : (/دانيال/.test(bk) ? KH_BOOK_WORDS['دانيال'] : (/يوئيل/.test(bk) ? KH_BOOK_WORDS['يوئيل'] : (/هوشع/.test(bk) ? KH_BOOK_WORDS['هوشع'] : (/عوبديا/.test(bk) ? KH_BOOK_WORDS['عوبديا'] : (/يونان/.test(bk) ? KH_BOOK_WORDS['يونان'] : (/عاموس/.test(bk) ? KH_BOOK_WORDS['عاموس'] : (/ميخا/.test(bk) ? KH_BOOK_WORDS['ميخا'] : (/ناحوم/.test(bk) ? KH_BOOK_WORDS['ناحوم'] : (/حبقوق/.test(bk) ? KH_BOOK_WORDS['حبقوق'] : (/صفنيا/.test(bk) ? KH_BOOK_WORDS['صفنيا'] : (/حجي/.test(bk) ? KH_BOOK_WORDS['حجي'] : (/زكريا/.test(bk) ? KH_BOOK_WORDS['زكريا'] : (/ملاخي/.test(bk) ? KH_BOOK_WORDS['ملاخي'] : null))))))))))))))));
+  var _khBookMap = {'مراثي إرميا':1,'إرميا':1,'حزقيال':1,'دانيال':1,'يوئيل':1,'هوشع':1,'عوبديا':1,'يونان':1,'عاموس':1,'ميخا':1,'ناحوم':1,'حبقوق':1,'صفنيا':1,'حجي':1,'زكريا':1,'ملاخي':1};
+  var list = null;
+  if (/مراثي/.test(bk)) list = KH_BOOK_WORDS['مراثي إرميا'];
+  else {
+    var _bkKeys = Object.keys(KH_BOOK_WORDS);
+    for (var _bi = 0; _bi < _bkKeys.length; _bi++) {
+      var _bn = _bkKeys[_bi];
+      if (_bn === 'مراثي إرميا') continue;
+      var _nn = (typeof norm === 'function' ? norm(_bn) : _bn).replace(/[أإآ]/g,'ا');
+      if (bk.indexOf(_nn) >= 0 || _nn.indexOf(bk) >= 0) { list = KH_BOOK_WORDS[_bn]; break; }
+    }
+  }
   if (list) {
     return list.filter(function (r) { return parseInt(r[0], 10) === ch; })
       .map(function (r) { return { word: r[1], meaning: r[2] + ' (آية ' + r[0].split(':')[1] + ')' }; });
@@ -27030,7 +27041,7 @@ function showVerseInApp(verse) {
   
   // ترقية هادئة للكاش دون ريستارت متكرر
   (function forceUpgradeCache() {
-   var APP_VER = '524';
+   var APP_VER = '525';
    var KEY = 'khalwati_force_v' + APP_VER;
    var htmlVer = (document.documentElement.getAttribute('data-app-ver') || '').trim();
 

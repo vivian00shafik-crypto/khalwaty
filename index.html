@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-app-ver="540" lang="ar" dir="rtl">
+<html data-app-ver="541" lang="ar" dir="rtl">
 <head>
 <script>window.KH_NATIVE = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());</script>
   <meta charset="UTF-8">
@@ -1648,7 +1648,7 @@
 
   </style>
 <style>.service-cross-center,.service-cross-center img{background:transparent!important;box-shadow:none!important;border:none!important;}</style><script>
-window.KH_APP_VER = '540';
+window.KH_APP_VER = '541';
 /* وقت بنظام ١٢ ساعة (ص/م) بأرقام عربية: ١ ٢ ٣ ٤ ٥ ٦ ٧ ٨ ٩ ١٠ ١١ ١٢ */
 window.khFmtTime = function (v) {
   var m = String(v || '').match(/^(\d{1,2}):(\d{2})/);
@@ -24327,7 +24327,7 @@ function khRenderMeaning(box, ref, txt, data) {
   }
   var h = '<div style="padding:12px;border:1px solid #e8d9b5;border-radius:12px;background:#fffdf8;margin-bottom:12px;"><div style="font-weight:700;margin-bottom:6px;">الآية</div><div style="font-size:13px;color:#8a7a5a;">' + esc(ref) + '</div><div style="font-weight:700;line-height:2;margin-top:6px;">' + esc(txt) + '</div></div>';
   h += '<div style="font-weight:700;margin:10px 0 6px;">المعنى العام للآية</div><div style="padding:12px;border-radius:12px;background:#f3ebdc;border:1px solid #e0d0a8;line-height:2;white-space:pre-line;">' + esc(general) + '</div>';
-  if (khDiagRaw) h += '<div style="font-size:12px;color:#a5432f;margin:6px 0;direction:ltr;text-align:left;">تشخيص — ردّ الخدمة كان: ' + esc(khDiagRaw) + '</div>';
+  if (khDiagRaw) h += '<div style="font-size:12px;color:#a5432f;margin:6px 0;direction:ltr;text-align:left;">تشخيص (نسخة ' + esc(String(window.KH_APP_VER || '?')) + '، نوع «general»: ' + (typeof (data && data.general)) + '، الحقول: ' + esc(Object.keys(data || {}).join(',')) + ') — ردّ الخدمة كان: ' + esc(khDiagRaw) + '</div>';
   var ws = (data && data.words) ? data.words.slice() : [];
   try {
     var hard = (typeof findArabicHardWords === 'function') ? (findArabicHardWords(txt, ref) || []) : [];
@@ -27601,7 +27601,7 @@ function showVerseInApp(verse) {
   
   // ترقية هادئة للكاش دون ريستارت متكرر
   (function forceUpgradeCache() {
-   var APP_VER = '540';
+   var APP_VER = '541';
    var KEY = 'khalwati_force_v' + APP_VER;
    var RELOAD_KEY = 'khalwati_reloaded_v' + APP_VER;
    var htmlVer = (document.documentElement.getAttribute('data-app-ver') || '').trim();

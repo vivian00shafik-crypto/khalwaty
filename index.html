@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-app-ver="539" lang="ar" dir="rtl">
+<html data-app-ver="540" lang="ar" dir="rtl">
 <head>
 <script>window.KH_NATIVE = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());</script>
   <meta charset="UTF-8">
@@ -1648,7 +1648,7 @@
 
   </style>
 <style>.service-cross-center,.service-cross-center img{background:transparent!important;box-shadow:none!important;border:none!important;}</style><script>
-window.KH_APP_VER = '539';
+window.KH_APP_VER = '540';
 /* وقت بنظام ١٢ ساعة (ص/م) بأرقام عربية: ١ ٢ ٣ ٤ ٥ ٦ ٧ ٨ ٩ ١٠ ١١ ١٢ */
 window.khFmtTime = function (v) {
   var m = String(v || '').match(/^(\d{1,2}):(\d{2})/);
@@ -1658,6 +1658,16 @@ window.khFmtTime = function (v) {
   return (h + ':' + m[2]).replace(/\d/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.charAt(d); }) + ' ' + suf;
 };
 /* شبكة أمان في التطبيق: أي كلمة فيها حروف غير عربية تتشال، وأي كلمة مبتورة في الآخر تتشال */
+window.khGeneralText = function (g) {
+  var out = [], skip = { lang: 1, language: 1, source: 1, model: 1, id: 1, mode: 1, success: 1 };
+  (function walk(v) {
+    if (v == null) return;
+    if (typeof v === 'string') { var t = v.trim(); if (t) out.push(t); return; }
+    if (Array.isArray(v)) { v.forEach(walk); return; }
+    if (typeof v === 'object') { Object.keys(v).forEach(function (k) { if (!skip[k]) walk(v[k]); }); }
+  })(g);
+  return out.join('\n');
+};
 window.khArOnly = function (t) {
   var F = /[A-Za-z\u00C0-\u024F\u0370-\u03FF\u0400-\u052F\u0590-\u05FF\u0900-\u0DFF\u0E00-\u109F\u1100-\u11FF\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF\uFF21-\uFF5A]/;
   var lines = String(t || '').split('\n').map(function (line) {
@@ -24303,10 +24313,10 @@ function khRenderMeaning(box, ref, txt, data) {
   function esc(x) { return String(x || '').replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
   box.style.whiteSpace = 'normal';
   var general = '';
-  try { general = khArOnly((data && data.general) || '') || ''; } catch (eG) { general = String((data && data.general) || ''); }
+  try { general = khArOnly(khGeneralText(data && data.general)) || ''; } catch (eG) { general = khGeneralText(data && data.general); }
   var khDiagRaw = '';
   try {
-    var _rg = String((data && data.general) || '').replace(/\s+/g, ' ').trim();
+    var _rg = (typeof (data && data.general) === 'object' ? JSON.stringify(data.general) : String((data && data.general) || '')).replace(/\s+/g, ' ').trim();
     if (_rg && (!general || general.replace(/\s+/g, '').length < 8)) khDiagRaw = _rg.slice(0, 200);
   } catch (eD) {}
   if (!general || general.replace(/\s+/g, '').length < 8) {
@@ -24509,7 +24519,7 @@ clearTimeout(aTm);
 if (d && d.success && d.general) {
 khRenderMeaning(box, ref, txt, d);
 var wl = (d.words || []).map(function (w, i) { return (i + 1) + ') ' + w.word + ' = ' + w.meaning; }).join('\n');
-window._lastMeaning.content = 'المعنى العام للآية:\n' + d.general + (wl ? '\n\nمعاني الكلمات:\n' + wl : '');
+window._lastMeaning.content = 'المعنى العام للآية:\n' + khGeneralText(d.general) + (wl ? '\n\nمعاني الكلمات:\n' + wl : '');
 window._lastMeaning.source = 'ai-meaning';
 status.textContent = 'تم تجهيز المعنى.';
 bindMeaningActions();
@@ -27591,7 +27601,7 @@ function showVerseInApp(verse) {
   
   // ترقية هادئة للكاش دون ريستارت متكرر
   (function forceUpgradeCache() {
-   var APP_VER = '539';
+   var APP_VER = '540';
    var KEY = 'khalwati_force_v' + APP_VER;
    var RELOAD_KEY = 'khalwati_reloaded_v' + APP_VER;
    var htmlVer = (document.documentElement.getAttribute('data-app-ver') || '').trim();

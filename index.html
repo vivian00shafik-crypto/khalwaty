@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-app-ver="541" lang="ar" dir="rtl">
+<html data-app-ver="542" lang="ar" dir="rtl">
 <head>
 <script>window.KH_NATIVE = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());</script>
   <meta charset="UTF-8">
@@ -1648,7 +1648,7 @@
 
   </style>
 <style>.service-cross-center,.service-cross-center img{background:transparent!important;box-shadow:none!important;border:none!important;}</style><script>
-window.KH_APP_VER = '541';
+window.KH_APP_VER = '542';
 /* وقت بنظام ١٢ ساعة (ص/م) بأرقام عربية: ١ ٢ ٣ ٤ ٥ ٦ ٧ ٨ ٩ ١٠ ١١ ١٢ */
 window.khFmtTime = function (v) {
   var m = String(v || '').match(/^(\d{1,2}):(\d{2})/);
@@ -24508,6 +24508,17 @@ var mCtrl = new AbortController();
    
 }
 status.textContent = '⏳ جارٍ تجهيز المعنى…';
+var khWhy = function (msg) {
+  try {
+    var n = document.getElementById('khMeaningWhy');
+    if (!n) {
+      n = document.createElement('div'); n.id = 'khMeaningWhy';
+      n.style.cssText = 'font-size:12px;color:#a5432f;margin:6px 0;direction:rtl;text-align:right;line-height:1.7;';
+      status.parentNode.insertBefore(n, status.nextSibling);
+    }
+    n.textContent = msg;
+  } catch (eW) {}
+};
 var aCtrl = new AbortController(), aTm = setTimeout(function () { try { aCtrl.abort(); } catch (e) {} }, 35000);
 fetch(TAFSIR_WORKER_URL, {
 method: 'POST',
@@ -24525,8 +24536,9 @@ status.textContent = 'تم تجهيز المعنى.';
 bindMeaningActions();
 return;
 }
+khWhy('خدمة المعنى لم تنجح: ' + ((d && d.error) ? String(d.error).slice(0, 220) : 'ردّ غير متوقع من الخدمة'));
 legacyFlow();
-}).catch(function () { clearTimeout(aTm); legacyFlow(); });
+}).catch(function (eF) { clearTimeout(aTm); khWhy('تعذّر الاتصال بخدمة المعنى (' + ((eF && eF.name === 'AbortError') ? 'انتهت المهلة' : 'خطأ في الاتصال') + ')'); legacyFlow(); });
 } catch (err) {
     console.log('openWordMeaning', err);
     showToast('تعذر فتح المعنى اللغوي');
@@ -27601,7 +27613,7 @@ function showVerseInApp(verse) {
   
   // ترقية هادئة للكاش دون ريستارت متكرر
   (function forceUpgradeCache() {
-   var APP_VER = '541';
+   var APP_VER = '542';
    var KEY = 'khalwati_force_v' + APP_VER;
    var RELOAD_KEY = 'khalwati_reloaded_v' + APP_VER;
    var htmlVer = (document.documentElement.getAttribute('data-app-ver') || '').trim();

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-app-ver="543" lang="ar" dir="rtl">
+<html data-app-ver="545" lang="ar" dir="rtl">
 <head>
 <script>window.KH_NATIVE = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());</script>
   <meta charset="UTF-8">
@@ -1648,7 +1648,7 @@
 
   </style>
 <style>.service-cross-center,.service-cross-center img{background:transparent!important;box-shadow:none!important;border:none!important;}</style><script>
-window.KH_APP_VER = '543';
+window.KH_APP_VER = '545';
 /* وقت بنظام ١٢ ساعة (ص/م) بأرقام عربية: ١ ٢ ٣ ٤ ٥ ٦ ٧ ٨ ٩ ١٠ ١١ ١٢ */
 window.khFmtTime = function (v) {
   var m = String(v || '').match(/^(\d{1,2}):(\d{2})/);
@@ -3472,8 +3472,10 @@ try { localStorage.setItem('khalwati_lang', 'ar'); } catch (e) {}</script>
         return fa.localeCompare(fb);
       });
       list.innerHTML = '';
-      for (let oi = 0; oi < order.length; oi++) {
-        const i = order[oi];
+      const goalsVisible = goalVisibleSet(data);
+      const orderVis = order.filter(function (x) { return goalsVisible.indexOf(x) >= 0; });
+      for (let oi = 0; oi < orderVis.length; oi++) {
+        const i = orderVis[oi];
         const mark = getGoalMark(data, i);
         const text = data['goalText' + i] || '';
         const from = data['goalFrom' + i] || '';
@@ -3496,6 +3498,28 @@ try { localStorage.setItem('khalwati_lang', 'ar'); } catch (e) {}</script>
           </div>
         `;
       }
+      if (goalsVisible.length < 5) {
+        list.innerHTML += '<button type="button" onclick="addGoalSlot()" style="display:block;width:100%;margin:10px 0 2px;padding:10px;border:1.5px dashed #c9a227;border-radius:14px;background:transparent;color:#7a5f20;font:inherit;font-weight:700;cursor:pointer;">＋ إضافة هدف آخر</button>';
+      }
+    }
+
+    function goalVisibleSet(data) {
+      const open = (data.goalsOpen || []).map(Number);
+      return [1, 2, 3, 4, 5].filter(function (i) {
+        return i === 1 || open.indexOf(i) >= 0 ||
+          (data['goalText' + i] || '').trim() || data['goalFrom' + i] || data['goalTo' + i] || getGoalMark(data, i);
+      });
+    }
+
+    function addGoalSlot() {
+      const data = loadData();
+      const vis = goalVisibleSet(data);
+      const next = [1, 2, 3, 4, 5].filter(function (i) { return vis.indexOf(i) < 0; })[0];
+      if (!next) return;
+      data.goalsOpen = (data.goalsOpen || []).map(Number).concat([next]);
+      saveData(data);
+      renderGoals();
+      setTimeout(function () { const el = document.getElementById('goalText' + next); if (el) { try { el.focus(); } catch (e) {} } }, 60);
     }
 
     function saveGoalText(num) {
@@ -4409,12 +4433,126 @@ try { localStorage.setItem('khalwati_lang', 'ar'); } catch (e) {}</script>
       });
       h += '<p style="font-size:12px;color:#8a7a60;margin:8px 0 0;">اضغطي على أي مرجع لتظهر الآية بنصها (بالشاهد).</p>';
       h += '</div>';
+      h += '<div style="margin-top:14px;"><div style="font-weight:800;color:#5a4a2a;margin-bottom:6px;">🎨 تصميم التدريب على الفضيلة</div>' +
+        '<canvas id="khVDCanvas" width="1080" height="1350" style="width:100%;height:auto;border-radius:14px;border:1px solid #e8d9b5;background:#fffdf8;"></canvas>' +
+        '<button type="button" class="save-btn" style="width:100%;margin:8px 0 0;background:#4B5C45;" onclick="khVirtueDownload()">⬇️ تحميل التصميم كصورة</button></div>';
+      window.__khVirtueCur = v;
       document.getElementById('prayerContent').innerHTML = h;
       document.getElementById('prayerModal').classList.add('active');
+      try { var pb = document.querySelector('#prayerModal button[onclick="printPrayer()"]'); if (pb) pb.style.display = 'none'; } catch (ePb) {}
+      setTimeout(function () { khVirtueDrawDesign(v); }, 30);
     } catch (err) {
       console.log('openDailyVirtue', err);
       try { showToast('تعذر فتح فضيلة اليوم'); } catch (e) {}
     }
+  }
+
+
+  function khVerseTextPlain(ref) {
+    var pr = khParseVerseRef(ref);
+    if (!pr) return null;
+    var books = getMergedBibleBooks();
+    var idx = khFindBibleBook(pr, books);
+    if (idx < 0) return null;
+    var chap = books[idx].chapters && books[idx].chapters[pr.ch - 1];
+    if (!chap) return null;
+    var vEnd = Math.min(pr.v2, chap.length), parts = [];
+    for (var v = pr.v1; v <= vEnd; v++) {
+      var raw = chap[v - 1];
+      if (raw == null) continue;
+      if (typeof raw === 'object') raw = raw.t || raw.text || raw.v || '';
+      parts.push(String(raw));
+    }
+    if (!parts.length) return null;
+    var txt = parts.join(' ').replace(/\u0671/g, 'ا').replace(/[\u064B-\u0652\u0670]/g, '').replace(/\s+/g, ' ').trim();
+    var nums = pr.whole ? khArDigits(pr.ch) : (khArDigits(pr.ch) + ':' + khArDigits(pr.v1) + (pr.v2 > pr.v1 ? '-' + khArDigits(pr.v2) : ''));
+    return { text: txt, shahid: books[idx].name + ' ' + nums };
+  }
+  function khVirtueDrawDesign(v) {
+    var cv = document.getElementById('khVDCanvas');
+    if (!cv || !v) return;
+    var G = function (t) { return (typeof khGenderize === 'function') ? khGenderize(t) : t; };
+    function withBg(cb) {
+      var src = '';
+      try { src = (typeof VERSE_BACKGROUNDS !== 'undefined' && VERSE_BACKGROUNDS[69]) || ''; } catch (e) {}
+      if (!src) { cb(null); return; }
+      var im = new Image();
+      im.onload = function () { cb(im); };
+      im.onerror = function () { cb(null); };
+      im.src = src;
+    }
+    function rr(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r); ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y); ctx.closePath();
+    }
+    function draw(im, verse) {
+      var W = 1080, H = 1350, ctx = cv.getContext('2d');
+      var fam = 'Tahoma, Arial, sans-serif';
+      try { fam = getComputedStyle(document.body).fontFamily || fam; } catch (e) {}
+      ctx.direction = 'rtl'; ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic';
+      var g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#f6efe0'); g.addColorStop(1, '#efe3c8');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      if (im) {
+        var sc = Math.max(W / im.width, H / im.height), dw = im.width * sc, dh = im.height * sc;
+        ctx.drawImage(im, (W - dw) / 2, (H - dh) / 2, dw, dh);
+        ctx.fillStyle = 'rgba(255,253,248,0.58)'; ctx.fillRect(0, 0, W, H);
+      }
+      ctx.strokeStyle = '#c9a227'; ctx.lineWidth = 6; rr(ctx, 32, 32, W - 64, H - 64, 34); ctx.stroke();
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#9C7A2E'; ctx.font = '700 34px ' + fam; ctx.fillText('أقتنى فضيلة', W / 2, 112);
+      ctx.fillStyle = '#3e2f1c'; ctx.font = '800 92px ' + fam; ctx.fillText(v.name, W / 2, 218);
+      ctx.strokeStyle = '#c9a227'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(W / 2 - 120, 252); ctx.lineTo(W / 2 + 120, 252); ctx.stroke();
+      var blocks = [
+        { t: 'كيف أتدرّب عليها؟', c: '#4B5C45', body: G(v.how), q: false },
+        { t: 'تدريب اليوم', c: '#9C7A2E', body: G(v.live), q: false }
+      ];
+      if (verse && verse.text) blocks.push({ t: 'آية للتأمل', c: '#6b5b3e', body: '«' + verse.text + '»', q: true, sh: '(' + verse.shahid + ')' });
+      var top = 290, bottom = H - 120, maxW = W - 220, scale = 1, layout;
+      function measure(sc) {
+        var y = 0, out = [];
+        blocks.forEach(function (b) {
+          var tf = Math.round(40 * sc), bf = Math.round((b.q ? 38 : 42) * sc), lh = Math.round(bf * 1.6);
+          ctx.font = '700 ' + bf + 'px ' + fam;
+          var lines = layoutLines(ctx, b.body, maxW, '700 ' + bf + 'px ' + fam);
+          var h = 28 + tf + 18 + lines.length * lh + (b.sh ? lh : 0) + 24;
+          out.push({ b: b, tf: tf, bf: bf, lh: lh, lines: lines, h: h });
+          y += h + 22;
+        });
+        return { items: out, total: y };
+      }
+      for (scale = 1.3; scale > 0.45; scale -= 0.05) { layout = measure(scale); if (layout.total <= bottom - top) break; }
+      var y = top + Math.max(0, (bottom - top - layout.total) / 2);
+      layout.items.forEach(function (it) {
+        ctx.fillStyle = 'rgba(255,253,248,0.93)'; rr(ctx, 70, y, W - 140, it.h, 26); ctx.fill();
+        ctx.strokeStyle = '#e8d9b5'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.textAlign = 'right';
+        ctx.fillStyle = it.b.c; ctx.font = '800 ' + it.tf + 'px ' + fam; ctx.fillText(it.b.t, W - 110, y + 28 + it.tf);
+        ctx.fillStyle = '#3e2f1c'; ctx.font = '700 ' + it.bf + 'px ' + fam;
+        var ly = y + 28 + it.tf + 18 + it.lh * 0.85;
+        it.lines.forEach(function (ln) { ctx.fillText(ln, W - 110, ly); ly += it.lh; });
+        if (it.b.sh) { ctx.fillStyle = '#4B5C45'; ctx.font = '800 ' + Math.round(it.bf * 0.9) + 'px ' + fam; ctx.fillText(it.b.sh, W - 110, ly); }
+        y += it.h + 22;
+      });
+      ctx.textAlign = 'center'; ctx.fillStyle = '#8a7a60'; ctx.font = '600 30px ' + fam;
+      ctx.fillText('خلوتي · نوتة روحية', W / 2, H - 62);
+    }
+    var ref = (v.verses || [])[0], verse = null;
+    function go() { withBg(function (im) { draw(im, verse); }); }
+    try {
+      ensureBibleLoaded(function () { try { verse = khVerseTextPlain(ref); } catch (e) {} go(); }, go);
+    } catch (e) { go(); }
+  }
+  function khVirtueDownload() {
+    try {
+      var cv = document.getElementById('khVDCanvas');
+      if (!cv) return;
+      var v = window.__khVirtueCur || {};
+      downloadDataUrl(cv.toDataURL('image/png'), 'khalwati-virtue-' + String(v.name || 'design').replace(/\s+/g, '-') + '.png');
+      try { showToast('تم حفظ التصميم كصورة'); } catch (e) {}
+    } catch (e) { console.log('khVirtueDownload', e); try { showToast('تعذر حفظ الصورة'); } catch (e2) {} }
   }
 
   /* ===== أقتنى فضيلة: فتح الآية بالشاهد ===== */
@@ -25032,6 +25170,15 @@ legacyFlow();
      <button class="save-btn" onclick="toggleMute(); openSettings();">${muted ? (isEn?'Unmute':'تفعيل الصوت') : (isEn?'Mute':'كتم الصوت')}</button>
 
      <p style="margin-top:14px;"><strong>${isEn?'App look':'شكل التطبيق'}</strong></p>
+     <label>${isEn?'Light mode':'وضع الإضاءة'}</label>
+     <select id="appTheme" style="width:100%;padding:8px;font-family:inherit;margin-bottom:6px;" onchange="khSetTheme(this.value)">
+      <option value="day" ${(localStorage.getItem('khalwati_theme')||'day')==='day'?'selected':''}>${isEn?'☀️ Day':'☀️ نهاري'}</option>
+      <option value="dark" ${localStorage.getItem('khalwati_theme')==='dark'?'selected':''}>${isEn?'🌙 Night':'🌙 ليلي'}</option>
+      <option value="warm" ${localStorage.getItem('khalwati_theme')==='warm'?'selected':''}>${isEn?'🕯️ Warm night (easy on eyes)':'🕯️ ليلي دافئ (مريح للعين)'}</option>
+      <option value="auto" ${localStorage.getItem('khalwati_theme')==='auto'?'selected':''}>${isEn?'⏰ Auto (night 7pm–6am)':'⏰ تلقائي (ليلي من ٧ مساءً إلى ٦ صباحًا)'}</option>
+     </select>
+     <label>${isEn?'Brightness':'السطوع'}</label>
+     <input type="range" id="appBright" min="40" max="100" value="${parseInt(localStorage.getItem('khalwati_bright')||'100',10)}" style="width:100%;" oninput="khSetBright(this.value)">
      <label>${isEn?'Font size':'حجم الخط'}</label>
      <input type="range" id="appFontSize" min="14" max="22" value="${fontSize}" style="width:100%;" oninput="applyAppFont(this.value)">
      <label>${isEn?'Font color':'لون الخط'}</label>
@@ -25055,7 +25202,7 @@ legacyFlow();
      <button class="save-btn" style="background:#8a7a60;margin-bottom:8px;" onclick="resetTypography()">${isEn?'Reset to defaults':'رجوع للإعدادات الافتراضية'}</button>
 
      <p style="margin-top:14px;"><strong>${isEn?'User type (for progress chart)':'نوع المستخدم (للرسم البياني)'}</strong></p>
-     <select id="appGender" style="width:100%;padding:8px;font-family:inherit;" onchange="localStorage.setItem('khalwati_gender', this.value); try { var p=serviceItems.find(function(s){return s.id==='progressChart';}); if(p)p.icon=progressIcon(); var k=serviceItems.find(function(s){return s.id==='kyrie';}); if(k)k.icon=kyrieIcon(); if(typeof renderDailyIcons==='function')renderDailyIcons(); if(typeof renderServices==='function')renderServices(); } catch(e){}" >
+     <select id="appGender" style="width:100%;padding:8px;font-family:inherit;" onchange="localStorage.setItem('khalwati_gender', this.value); try { var p=serviceItems.find(function(s){return s.id==='progressChart';}); if(p)p.icon=progressIcon(); var k=serviceItems.find(function(s){return s.id==='kyrie';}); if(k)k.icon=kyrieIcon(); if(typeof renderDailyIcons==='function')renderDailyIcons(); if(typeof renderServices==='function')renderServices(); } catch(e){} setTimeout(function(){ location.reload(); }, 150);" >
       <option value="girl" ${gender==='girl'?'selected':''}>${isEn?'Girl':'بنت / Girl'}</option>
       <option value="boy" ${gender==='boy'?'selected':''}>${isEn?'Boy':'ولد / Boy'}</option>
      </select>
@@ -27643,7 +27790,7 @@ function showVerseInApp(verse) {
   
   // ترقية هادئة للكاش دون ريستارت متكرر
   (function forceUpgradeCache() {
-   var APP_VER = '543';
+   var APP_VER = '545';
    var KEY = 'khalwati_force_v' + APP_VER;
    var RELOAD_KEY = 'khalwati_reloaded_v' + APP_VER;
    var htmlVer = (document.documentElement.getAttribute('data-app-ver') || '').trim();
@@ -28027,6 +28174,184 @@ document.addEventListener('click', function (e) {
     try { if (typeof armJesusVoiceTwoMinutesAfterHymn === 'function') armJesusVoiceTwoMinutesAfterHymn(); } catch (e2) {}
   } catch (e0) {}
 }, true);
+</script>
+
+<script>
+/* ===== لغة المذكر عند اختيار «ولد» + زر الرجوع للقوائم الفرعية ===== */
+(function () {
+  var BASE = {"ابتسمي": "ابتسم", "ابحثي": "ابحث", "ابدئي": "ابدأ", "اتركي": "اترك", "اجعلي": "اجعل", "احتفظي": "احتفظ", "احذفي": "احذف", "احفظي": "احفظ", "اختاري": "اختر", "ادخلي": "ادخل", "ادعي": "ادعُ", "ارجعي": "ارجع", "ارفعي": "ارفع", "اسألي": "اسأل", "استخدمي": "استخدم", "استني": "استنى", "اسحبي": "اسحب", "اسمحي": "اسمح", "اسهري": "اسهر", "اصبري": "اصبر", "اضبطي": "اضبط", "اضغطي": "اضغط", "اعترفي": "اعترف", "افتحي": "افتح", "افصلي": "افصل", "اقبلي": "اقبل", "اقرئي": "اقرأ", "اكتبي": "اكتب", "امسحي": "امسح", "انتظري": "انتظر", "انسخي": "انسخ", "انظري": "انظر", "احملي": "احمل", "استعيني": "استعن", "أضيفي": "أضف", "أعيدي": "أعد", "أعدي": "أعد", "أكملي": "أكمل", "أنجزي": "أنجز", "أوقفي": "أوقف", "أبعدي": "أبعد", "تأكدي": "تأكد", "تحملي": "تحمل", "تحققي": "تحقق", "تدافعي": "تدافع", "تستسلمي": "تستسلم", "تضغطي": "تضغط", "تضيفي": "تضيف", "تعتمدي": "تعتمد", "تفتحي": "تفتح", "تقدري": "تقدر", "تنفسي": "تنفس", "تواصلي": "تواصل", "لتسمعي": "لتسمع", "لتكملي": "لتكمل", "ثبتي": "ثبّت", "تذكري": "تذكّر", "اغفري": "اغفر", "ساعدي": "ساعد", "راجعي": "راجع", "خدمي": "خدم", "عيشي": "عش", "حاولي": "حاول", "جربي": "جرب", "تردي": "ترد", "انتبهي": "انتبه", "اشكري": "اشكر", "تعيشينها": "تعيشها", "تقدمين": "تقدم", "تنتظرينها": "تنتظرها", "تشكرين": "تشكر", "تبحثين": "تبحث", "تبدئين": "تبدأ", "تريدين": "تريد", "ترين": "ترى", "تنهيه": "تنهه", "تحتاجين": "تحتاج", "اطلبي": "اطلب", "ثقي": "ثق", "خذي": "خذ", "تعالي": "تعال", "اعملي": "اعمل", "اشتركي": "اشترك", "اجلسي": "اجلس", "قولي": "قل", "اشعري": "اشعر", "تعرفي": "تعرف", "تعلمي": "تعلم", "تقدرين": "تقدر", "تعرفين": "تعرف", "تعلمين": "تعلم", "تحبين": "تحب", "تخافين": "تخاف", "تقبلين": "تقبل", "تجدين": "تجد", "تسمعين": "تسمع", "تطلبين": "تطلب", "تعملين": "تعمل", "تقولين": "تقول", "تؤمنين": "تؤمن", "تحتاجينه": "تحتاجه", "اخرجي": "اخرج", "ارتاحي": "ارتح", "اهدئي": "اهدأ", "خففي": "خفف", "تشعرين": "تشعر", "تفعلين": "تفعل", "تقرئين": "تقرأ", "تكتبين": "تكتب", "تختارين": "تختار", "تستطيعين": "تستطيع", "سجلي": "سجّل", "سجّلي": "سجّل", "ردديه": "ردده", "اشربي": "اشرب", "قومي": "قم", "عودي": "عد"}, SHADDA = {"صلّي": "صلِّ", "تردّي": "تردّ", "وردّديه": "وردّده", "ردّديه": "ردّده", "رتّلي": "رتّل", "نفّذي": "نفّذ", "سلّمي": "سلّم", "تعتمدّي": "تعتمد", "ثبّتي": "ثبّت", "تذكّري": "تذكّر", "تذكرّي": "تذكّر", "صلّحي": "صلّح", "خصّصي": "خصّص", "قدّمي": "قدّم", "وصلّي": "وصلِّ", "سجّلي": "سجّل", "وعلّمي": "وعلّم", "علّمي": "علّم", "كبّري": "كبّر", "لفّي": "لفّ", "تقدّمين": "تقدّم", "نفّذتي": "نفّذت", "وسلّمي": "وسلّم", "أعدّي": "أعدّ"}, EXACT = {"جُرحتِ": "جُرحتَ"}, PHRASES = [["كوني صادقة", "كن صادقًا"], ["تنفسي وصلي", "تنفس وصلِّ"], ["تنفس وصلي", "تنفس وصلِّ"], ["اذكري اسم", "اذكر اسم"], ["تواصلي مع أخ/أخت", "تواصل مع أخ/أخت"], ["وعلّمي إنك", "وعلّم إنك"]];
+  var MAP = {}, SMAP = {};
+  var PRE = ['', 'و', 'ف'], SUF = ['', 'ها', 'ه', 'هم'];
+  Object.keys(BASE).forEach(function (k) {
+    PRE.forEach(function (p) { SUF.forEach(function (sf) { MAP[p + k + sf] = p + BASE[k] + sf; }); });
+  });
+  Object.keys(SHADDA).forEach(function (k) {
+    SMAP[k] = SHADDA[k];
+    PRE.forEach(function (p) { SUF.forEach(function (sf) { SMAP[p + k + sf] = p + SHADDA[k] + sf; }); });
+  });
+  function isBoy() { try { return localStorage.getItem('khalwati_gender') === 'boy'; } catch (e) { return false; } }
+  var TOKEN = /[\u0621-\u064A\u0651\u064B-\u0652\u0670]+/g;
+  function convert(text) {
+    if (!text || text.length < 2) return text;
+    var out = String(text);
+    PHRASES.forEach(function (p) { if (out.indexOf(p[0]) >= 0) out = out.split(p[0]).join(p[1]); });
+    return out.replace(TOKEN, function (t) {
+      var marks = t.replace(/[\u0621-\u064A]/g, '');
+      if (!marks) return MAP[t] || t;
+      if (EXACT[t]) return EXACT[t];
+      if (/^\u0651+$/.test(marks)) {
+        if (SMAP[t]) return SMAP[t];
+        var plain = t.replace(/\u0651/g, '');
+        return MAP[plain] || t;
+      }
+      if (marks === '\u0650') {
+        var m = t.match(/^(.*?)([تك])\u0650(ه|ها|هم|هما)?$/);
+        if (m) return m[1] + (m[2] === 'ت' ? 'ت\u064E' : 'ك') + (m[3] || '');
+      }
+      return t;
+    });
+  }
+  window.khGenderize = function (t) { return isBoy() ? convert(t) : t; };
+  window.khIsBoy = isBoy;
+
+  if (isBoy()) {
+    var SKIP = /^(SCRIPT|STYLE|TEXTAREA|INPUT|NOSCRIPT|OPTION)$/;
+    var walk = function (node) {
+      if (!node) return;
+      if (node.nodeType === 3) {
+        var p = node.parentNode;
+        if (p && SKIP.test(p.nodeName)) return;
+        var v = node.nodeValue, c = convert(v);
+        if (c !== v) node.nodeValue = c;
+        return;
+      }
+      if (node.nodeType === 1) {
+        if (SKIP.test(node.nodeName)) return;
+        for (var ch = node.firstChild; ch; ch = ch.nextSibling) walk(ch);
+      }
+    };
+    var start = function () {
+      walk(document.body);
+      new MutationObserver(function (ms) {
+        ms.forEach(function (m) {
+          if (m.type === 'characterData') walk(m.target);
+          else for (var i = 0; i < m.addedNodes.length; i++) walk(m.addedNodes[i]);
+        });
+      }).observe(document.body, { childList: true, subtree: true, characterData: true });
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+  }
+
+  /* ---------- زر الرجوع: يرجّع للشاشة السابقة داخل النافذة بدل الخروج من التطبيق ---------- */
+  function initNav() {
+    var pm = document.getElementById('prayerModal'), pc = document.getElementById('prayerContent'), pt = document.getElementById('prayerTitle');
+    if (!pm || !pc || !pt) return;
+    var stack = [], curTitle = pt.textContent, oldTitleInTick = null, pendingSnap = null, tickScheduled = false, skipNext = false;
+    var guard = false, ignorePop = false;
+    function anyOpen() { return document.querySelector('.modal.active'); }
+    function ensureGuard() { if (!guard) { try { history.pushState({ kh: 1 }, ''); guard = true; } catch (e) {} } }
+    function updatePdfBtn() {
+      var b = pm.querySelector('button[onclick="printPrayer()"]');
+      if (b) b.style.display = /^\s*أقتنى فضيلة/.test(pt.textContent || '') ? 'none' : '';
+    }
+    function schedule() {
+      if (tickScheduled) return;
+      tickScheduled = true;
+      setTimeout(function () {
+        tickScheduled = false;
+        var snap = pendingSnap, oldT = oldTitleInTick;
+        pendingSnap = null; oldTitleInTick = null;
+        if (skipNext) { skipNext = false; return; }
+        if (snap && oldT !== null && curTitle !== oldT && pm.classList.contains('active')) {
+          stack.push({ title: oldT, nodes: snap });
+          if (stack.length > 40) stack.shift();
+        }
+      }, 0);
+    }
+    new MutationObserver(function () {
+      var nt = pt.textContent;
+      if (nt === curTitle) return;
+      if (oldTitleInTick === null) oldTitleInTick = curTitle;
+      curTitle = nt;
+      updatePdfBtn();
+      schedule();
+    }).observe(pt, { childList: true, characterData: true, subtree: true });
+    new MutationObserver(function (ms) {
+      ms.forEach(function (m) {
+        if (m.removedNodes && m.removedNodes.length && !pendingSnap) pendingSnap = Array.prototype.slice.call(m.removedNodes);
+      });
+      if (pendingSnap) schedule();
+    }).observe(pc, { childList: true });
+    function restore() {
+      var snap = stack.pop();
+      if (!snap) return false;
+      skipNext = true;
+      pc.innerHTML = '';
+      snap.nodes.forEach(function (n) { pc.appendChild(n); });
+      pt.textContent = snap.title;
+      curTitle = snap.title;
+      try { pm.querySelector('.modal-content').scrollTop = 0; } catch (e) {}
+      return true;
+    }
+    var wasOpen = false;
+    new MutationObserver(function () {
+      var open = !!anyOpen();
+      if (open && !wasOpen) { stack = []; ensureGuard(); }
+      if (!open && wasOpen) { stack = []; if (guard) { guard = false; ignorePop = true; try { history.back(); } catch (e) {} } }
+      wasOpen = open;
+    }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
+    window.addEventListener('popstate', function () {
+      if (ignorePop) { ignorePop = false; return; }
+      guard = false;
+      var open = anyOpen();
+      if (!open) return;
+      if (pm.classList.contains('active') && stack.length) { restore(); ensureGuard(); return; }
+      var conf = document.getElementById('confessionModal');
+      if (conf && conf.classList.contains('active') && typeof closeConfession === 'function') {
+        closeConfession();
+        if (anyOpen()) ensureGuard();
+        return;
+      }
+      if (typeof closeModal === 'function') closeModal();
+      else document.querySelectorAll('.modal.active').forEach(function (m) { m.classList.remove('active'); });
+    });
+    updatePdfBtn();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initNav); else initNav();
+})();
+</script>
+
+<script>
+/* ===== وضع الإضاءة: نهاري / ليلي / ليلي دافئ / تلقائي + سطوع ===== */
+function khThemeMode() {
+  var m = 'day';
+  try { m = localStorage.getItem('khalwati_theme') || 'day'; } catch (e) {}
+  if (m === 'auto') { var h = new Date().getHours(); return (h >= 19 || h < 6) ? 'warm' : 'day'; }
+  return m;
+}
+function khApplyTheme() {
+  try {
+    var mode = khThemeMode(), br = 100;
+    try { br = parseInt(localStorage.getItem('khalwati_bright') || '100', 10); } catch (e) {}
+    if (!br || br < 40) br = 100; if (br > 100) br = 100;
+    var f = '';
+    if (mode === 'dark') f = 'invert(0.9) hue-rotate(180deg) brightness(' + (br / 100) + ')';
+    else if (mode === 'warm') f = 'brightness(' + (br < 100 ? br / 100 : 0.78) + ') sepia(0.4) saturate(0.9) contrast(0.96)';
+    else if (br < 100) f = 'brightness(' + (br / 100) + ')';
+    var css = 'html{' + (f ? 'filter:' + f + ';' : '') + '}';
+    if (mode === 'dark') css += 'html img,html video,html canvas,html picture,html iframe,html .i3d{filter:invert(1) hue-rotate(180deg);}';
+    var st = document.getElementById('khThemeStyle');
+    if (!st) { st = document.createElement('style'); st.id = 'khThemeStyle'; (document.head || document.documentElement).appendChild(st); }
+    st.textContent = css;
+    var mt = document.querySelector('meta[name="theme-color"]');
+    if (mt) mt.setAttribute('content', mode === 'dark' ? '#14110d' : (mode === 'warm' ? '#4a3b2a' : '#f5e6c8'));
+    document.documentElement.setAttribute('data-kh-theme', mode);
+  } catch (e) { console.log('khApplyTheme', e); }
+}
+function khSetTheme(v) { try { localStorage.setItem('khalwati_theme', v); } catch (e) {} khApplyTheme(); }
+function khSetBright(v) { try { localStorage.setItem('khalwati_bright', String(v)); } catch (e) {} khApplyTheme(); }
+khApplyTheme();
+setInterval(function () { try { if ((localStorage.getItem('khalwati_theme') || 'day') === 'auto') khApplyTheme(); } catch (e) {} }, 60000);
 </script>
 </body>
 </html>

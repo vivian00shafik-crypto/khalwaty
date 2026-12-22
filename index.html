@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-app-ver="558" lang="ar" dir="rtl">
+<html data-app-ver="559" lang="ar" dir="rtl">
 <head>
 <script>window.KH_NATIVE = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());</script>
   <meta charset="UTF-8">
@@ -745,8 +745,8 @@
       left: 50% !important;
       top: 48% !important;
       transform: translate(-50%, -50%) !important;
-      width: 92px !important;
-      height: 92px !important;
+      width: 114px !important;
+      height: 114px !important;
       z-index: 1 !important;
       pointer-events: none !important;
       background: transparent !important;
@@ -1684,7 +1684,79 @@
 
   </style>
 <style>.service-cross-center,.service-cross-center img{background:transparent!important;box-shadow:none!important;border:none!important;}</style><script>
-window.KH_APP_VER = '553';
+/* مشغّل القراءة الصوتية: توقف ورجوع لأي نقطة */
+(function(){
+  var ss=window.speechSynthesis; if(!ss||!window.SpeechSynthesisUtterance) return;
+  var say=ss.speak.bind(ss), halt=ss.cancel.bind(ss);
+  var list=[], pos=0, on=false, paused=false, token=0, bar, keep;
+  function split(t){
+    var out=[], cur='';
+    String(t||'').split(/([.!?؟؛:،\n]+)/).forEach(function(p,i){
+      cur+=p;
+      if(i%2 && cur.trim().length>=70){ out.push(cur.trim()); cur=''; }
+    });
+    if(cur.trim()) out.push(cur.trim());
+    var res=[];
+    out.forEach(function(x){ while(x.length>220){ var k=x.lastIndexOf(' ',200); if(k<60)k=200; res.push(x.slice(0,k)); x=x.slice(k).trim(); } if(x) res.push(x); });
+    return res;
+  }
+  function play(){
+    var seg=list[pos]; if(!seg) return;
+    var my=++token, src=seg.src; on=true; paused=false;
+    var u=new SpeechSynthesisUtterance(seg.text);
+    u.lang=src.lang||'ar-EG'; u.rate=src.rate||0.9; u.pitch=src.pitch||1; if(src.voice) u.voice=src.voice;
+    u.onend=u.onerror=function(){ if(my===token) next(); };
+    keep=u; say(u); draw();
+  }
+  function next(){
+    var seg=list[pos];
+    if(pos<list.length-1){ pos++; done(seg); play(); return; }
+    on=false; done(seg);
+    if(!on) close();
+  }
+  function done(seg){ if(seg.last && !seg.fired){ seg.fired=true; if(seg.src.onend) seg.src.onend({}); } }
+  function jump(i){ if(!list.length) return; if(i>=list.length){ token++; halt(); next(); return; } pos=Math.max(0,i); token++; halt(); play(); }
+  function toggle(){ if(!list.length) return; if(paused) play(); else { paused=true; token++; halt(); draw(); } }
+  function close(){ token++; list=[]; pos=0; on=false; paused=false; halt(); if(bar) bar.style.display='none'; }
+  ss.speak=function(u){
+    var parts=split(u.text); if(!parts.length){ if(u.onend) u.onend({}); return; }
+    var start=list.length;
+    parts.forEach(function(t,i){ list.push({text:t,src:u,last:i===parts.length-1}); });
+    if(!on){ pos=start; play(); } else draw();
+  };
+  ss.cancel=close; ss.pause=function(){ if(on&&!paused) toggle(); }; ss.resume=function(){ if(paused) toggle(); };
+  try{
+    Object.defineProperty(ss,'speaking',{configurable:true,get:function(){return on;}});
+    Object.defineProperty(ss,'paused',{configurable:true,get:function(){return paused;}});
+  }catch(e){}
+  function build(){
+    bar=document.createElement('div'); bar.id='khPlayer'; bar.setAttribute('data-kh-keep','1'); bar.dir='rtl';
+    bar.style.cssText='position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));max-width:464px;margin:auto;z-index:2147483000;background:#111a2b;color:#fff;border:1px solid #c7ad62;border-radius:14px;padding:8px 10px;font-size:13px;';
+    var b='style="flex:1;padding:8px 0;background:#1d2940;color:#fff;border:1px solid #c7ad62;border-radius:8px;font:inherit"';
+    bar.innerHTML='<select aria-label="اختاري نقطة" style="width:100%;padding:6px;background:#0a111f;color:#fff;border:1px solid #5a5033;border-radius:8px;font:inherit"></select>'
+     +'<input type="range" aria-label="موضع القراءة" min="0" step="1" style="width:100%;margin:8px 0;accent-color:#c7ad62">'
+     +'<div style="display:flex;gap:6px"><button type="button" '+b+'>⏪ رجوع</button><button type="button" '+b+'></button><button type="button" '+b+'>تقديم ⏩</button><button type="button" '+b+'>⏹ إنهاء</button></div>';
+    document.body.appendChild(bar);
+    var bt=bar.querySelectorAll('button');
+    bt[0].onclick=function(){jump(pos-1);}; bt[1].onclick=toggle; bt[2].onclick=function(){jump(pos+1);}; bt[3].onclick=close;
+    bar.querySelector('select').onchange=function(){jump(+this.value);};
+    bar.querySelector('input').onchange=function(){jump(+this.value);};
+    bar.onclick=function(e){e.stopPropagation();};
+  }
+  function draw(){
+    if(!bar) build(); bar.style.display='block';
+    var s=bar.querySelector('select');
+    s.textContent='';
+    list.forEach(function(x,i){ var o=document.createElement('option'); o.value=i; o.textContent=(i+1)+'. '+x.text.slice(0,45); s.appendChild(o); });
+    s.value=pos;
+    var r=bar.querySelector('input'); r.max=list.length-1; r.value=pos;
+    bar.querySelectorAll('button')[1].textContent=paused?'▶ متابعة':'⏸ توقف';
+  }
+  window.addEventListener('pagehide',close);
+})();
+</script>
+<script>
+window.KH_APP_VER = '559';
 /* وقت بنظام ١٢ ساعة (ص/م) بأرقام عربية: ١ ٢ ٣ ٤ ٥ ٦ ٧ ٨ ٩ ١٠ ١١ ١٢ */
 window.khFmtTime = function (v) {
   var m = String(v || '').match(/^(\d{1,2}):(\d{2})/);
@@ -11175,6 +11247,11 @@ function onPrepareImageSelected(idx, input) {
         }
       };
 
+      var lis = document.createElement('button');
+      lis.type = 'button'; lis.className = 'save-btn'; lis.textContent = '🔊 استماع للتفسير';
+      lis.style.cssText = 'width:100%;padding:12px;margin:0;';
+      lis.onclick = function () { var t = (window._lastTafsir && window._lastTafsir.content) || fallbackBody || ''; if (t && window.speechSynthesis) { window.speechSynthesis.cancel(); speakText(t); } };
+      actions.appendChild(lis);
       actions.appendChild(pdfB);
       actions.appendChild(copyB);
       if (out) {
@@ -27906,7 +27983,7 @@ function showVerseInApp(verse) {
   
   // ترقية هادئة للكاش دون ريستارت متكرر
   (function forceUpgradeCache() {
-   var APP_VER = '553';
+   var APP_VER = '559';
    var KEY = 'khalwati_force_v' + APP_VER;
    var RELOAD_KEY = 'khalwati_reloaded_v' + APP_VER;
    var htmlVer = (document.documentElement.getAttribute('data-app-ver') || '').trim();
@@ -28459,10 +28536,11 @@ function khApplyTheme() {
       + 'body{background:transparent!important;}'
       + 'body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;'
       + 'background-color:#070b12;'
-      + 'background-image:url("' + KH_DOME_BG + '");'
-      + 'background-repeat:no-repeat;background-position:center top;background-size:100% auto;background-attachment:fixed;}'
-      + 'body::after{content:"";position:fixed;left:0;right:0;top:0;height:min(36vh,300px);z-index:0;pointer-events:none;'
-      + 'background:linear-gradient(to bottom,rgba(7,11,18,0) 0%,rgba(7,11,18,0.15) 40%,rgba(7,11,18,0.55) 70%,rgba(7,11,18,0.92) 100%);}'
+      + 'background-image:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27118%27 height=%27118%27 fill=%27none%27 stroke=%27%238a7440%27%3E%3Cpath stroke-width=%272.4%27 d=%27M59 0L118 59 59 118 0 59Z%27/%3E%3Cpath stroke-width=%271.6%27 d=%27M59 50v18M50 59h18%27/%3E%3C/svg%3E");'
+      + 'background-repeat:repeat;background-size:43px 43px;}'
+      + 'body::after{content:"";position:fixed;left:0;right:0;top:0;height:min(42vh,360px);z-index:0;pointer-events:none;'
+      + 'background:url("' + KH_DOME_BG + '") center top/100% auto no-repeat;'
+      + '-webkit-mask-image:linear-gradient(#000 55%,transparent);mask-image:linear-gradient(#000 55%,transparent);}'
       + '.header .logo{display:none!important;visibility:hidden!important;height:0!important;margin:0!important;padding:0!important;overflow:hidden!important;}'
       + '#appVersionBadge{display:none!important;}'
       + '.container{background:transparent!important;position:relative;z-index:1;padding-top:0!important;}'
@@ -28471,11 +28549,16 @@ function khApplyTheme() {
       + '.date-nav button{background:rgba(10,14,22,0.25)!important;border-color:rgba(201,162,39,0.45)!important;backdrop-filter:blur(4px);}'
       + '.current-date{color:#F1EDE2!important;text-shadow:0 1px 8px rgba(0,0,0,0.65);}'
       + '#mainContent{background:transparent!important;position:relative;z-index:1;}'
-      + '.card,.parchment-card{background-color:rgba(14,20,32,0.88)!important;background-image:none!important;'
+      + '.card,.parchment-card{background-color:rgba(14,20,32,0.88)!important;'
+      + 'background-image:radial-gradient(120% 70% at 50% 100%,rgba(232,196,120,0.16),rgba(232,196,120,0) 75%),linear-gradient(rgba(14,20,32,0.90),rgba(14,20,32,0.80)),url(parchment-bg.jpg)!important;'
+      + 'background-size:100% 100%!important;background-blend-mode:normal!important;'
       + 'backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);'
       + 'box-shadow:0 0 20px 4px rgba(199,173,98,0.16),0 0 40px 10px rgba(201,162,39,0.08),inset 0 0 22px rgba(255,248,220,0.05)!important;'
       + 'border-color:rgba(199,173,98,0.28)!important;}'
-      + '.service-row{overflow:visible!important;}';
+      + '.service-row{overflow:visible!important;}'
+      + 'html[data-kh-theme=dark] :is(textarea,select,input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),[contenteditable]:not([contenteditable=false]),[contenteditable] *){color:#fff!important;-webkit-text-fill-color:#fff!important;caret-color:#fff!important;}'
+      + 'html[data-kh-theme=dark] :is(input,textarea)::placeholder{color:#9b978c!important;-webkit-text-fill-color:#9b978c!important;}'
+      + 'html[data-kh-theme=dark] select option{background:#111a2b;}';
     var st = document.getElementById('khThemeStyle');
     if (!st) { st = document.createElement('style'); st.id = 'khThemeStyle'; (document.head || document.documentElement).appendChild(st); }
     st.textContent = css;
@@ -28544,7 +28627,8 @@ function khNightStart() {
       if (d === 'inline' || d === 'none' || d === 'contents' || d === 'table-cell' || d === 'table-row') return false;
       return parseFloat(cs.paddingTop) >= 8 && parseFloat(cs.paddingLeft) >= 8;
     }
-    if (isRoot) {
+    if (el.matches('.card,.parchment-card')) {
+    } else if (isRoot) {
       put(el, 'background-color', el === document.body ? 'transparent' : APP_BG);
       if (hasUrl) put(el, 'background-image', 'none');
     } else if (hasUrl) {

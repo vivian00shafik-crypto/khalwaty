@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-app-ver="560" lang="ar" dir="rtl">
+<html data-app-ver="561" lang="ar" dir="rtl">
 <head>
 <script>window.KH_NATIVE = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());</script>
   <meta charset="UTF-8">
@@ -1756,7 +1756,7 @@
 })();
 </script>
 <script>
-window.KH_APP_VER = '560';
+window.KH_APP_VER = '561';
 /* وقت بنظام ١٢ ساعة (ص/م) بأرقام عربية: ١ ٢ ٣ ٤ ٥ ٦ ٧ ٨ ٩ ١٠ ١١ ١٢ */
 window.khFmtTime = function (v) {
   var m = String(v || '').match(/^(\d{1,2}):(\d{2})/);
@@ -27983,7 +27983,7 @@ function showVerseInApp(verse) {
   
   // ترقية هادئة للكاش دون ريستارت متكرر
   (function forceUpgradeCache() {
-   var APP_VER = '560';
+   var APP_VER = '561';
    var KEY = 'khalwati_force_v' + APP_VER;
    var RELOAD_KEY = 'khalwati_reloaded_v' + APP_VER;
    var htmlVer = (document.documentElement.getAttribute('data-app-ver') || '').trim();
@@ -28548,11 +28548,17 @@ function khApplyTheme() {
       + '.date-nav button{background:rgba(10,14,22,0.25)!important;border-color:rgba(201,162,39,0.45)!important;backdrop-filter:blur(4px);}'
       + '.current-date{color:#F1EDE2!important;text-shadow:0 1px 8px rgba(0,0,0,0.65);}'
       + '#mainContent{background:transparent!important;position:relative;z-index:1;}'
-      + '.card,.parchment-card{background-color:#0a111f!important;'
-      + 'background-image:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27118%27 height=%27118%27 fill=%27none%27 stroke=%27%238a7440%27 stroke-opacity=%27.65%27%3E%3Cpath stroke-width=%272.4%27 d=%27M59 0L118 59 59 118 0 59Z%27/%3E%3Cpath stroke-width=%271.6%27 d=%27M59 50v18M50 59h18%27/%3E%3C/svg%3E"),radial-gradient(ellipse 125% 100% at 50% 0%,rgba(10,17,31,0.96) 62%,rgba(10,17,31,0.45) 100%),url(parchment-bg.jpg)!important;'
-      + 'background-size:43px 43px,100% 100%,100% 100%!important;background-repeat:repeat,no-repeat,no-repeat!important;background-position:center top!important;background-blend-mode:normal!important;'
-      + 'box-shadow:inset 14px -14px 24px -16px rgba(240,206,130,0.55),inset -14px -14px 24px -16px rgba(240,206,130,0.55),0 0 16px 2px rgba(199,173,98,0.14)!important;'
-      + 'border-color:rgba(199,173,98,0.34)!important;}'
+      + '.card,.parchment-card{position:relative;isolation:isolate;background-color:#0a111f!important;'
+      + 'background-image:linear-gradient(rgba(10,17,31,0.55),rgba(10,17,31,0.55)),url(parchment-bg.jpg)!important;'
+      + 'background-size:100% 100%,100% 100%!important;background-repeat:no-repeat!important;background-position:center!important;background-blend-mode:normal!important;'
+      + 'box-shadow:inset 0 0 18px 2px rgba(236,208,144,0.24),0 0 14px 2px rgba(236,208,144,0.16)!important;'
+      + 'border-color:rgba(199,173,98,0.24)!important;}'
+      + '.card::before,.parchment-card::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;'
+      + 'background:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27118%27 height=%27118%27 fill=%27none%27 stroke=%27%238a7440%27 stroke-opacity=%27.65%27%3E%3Cpath stroke-width=%272.4%27 d=%27M59 0L118 59 59 118 0 59Z%27/%3E%3Cpath stroke-width=%271.6%27 d=%27M59 50v18M50 59h18%27/%3E%3C/svg%3E") center top/43px 43px repeat,#0a111f;'
+      + '-webkit-mask-image:linear-gradient(to right,transparent,#000 30px,#000 calc(100% - 30px),transparent),linear-gradient(to bottom,transparent,#000 30px,#000 calc(100% - 30px),transparent);'
+      + '-webkit-mask-composite:source-in;'
+      + 'mask-image:linear-gradient(to right,transparent,#000 30px,#000 calc(100% - 30px),transparent),linear-gradient(to bottom,transparent,#000 30px,#000 calc(100% - 30px),transparent);'
+      + 'mask-composite:intersect;}'
       + '.service-row{overflow:visible!important;}'
       + 'html[data-kh-theme=dark] :is(textarea,select,input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),[contenteditable]:not([contenteditable=false]),[contenteditable] *){color:#fff!important;-webkit-text-fill-color:#fff!important;caret-color:#fff!important;}'
       + 'html[data-kh-theme=dark] :is(input,textarea)::placeholder{color:#9b978c!important;-webkit-text-fill-color:#9b978c!important;}'

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-app-ver="574" lang="ar" dir="rtl">
+<html data-app-ver="575" lang="ar" dir="rtl">
 <head>
 <script>window.KH_NATIVE = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());</script>
   <meta charset="UTF-8">
@@ -1796,7 +1796,33 @@ button[onclick="biblePauseSpeak()"]{display:none!important;}
 html:not([data-kh-theme="dark"]) #goalsList{padding-inline:24px!important;box-sizing:border-box!important;}
 #goalsList .goal-item > .goal-text-input{flex:1 1 0!important;min-width:0!important;width:auto!important;}
 </style>
-<style>.verse-line.kh-reading{background:rgba(199,173,98,0.32)!important;border-radius:10px;box-shadow:0 0 0 2px #c7ad62!important;}</style>
+<style>
+/* تمييز الآيات: خط أسود على الخلفية الملونة لوضوح القراءة */
+.verse-line.hl-yellow, .verse-line.hl-green, .verse-line.hl-blue, .verse-line.hl-pink {
+  color: #1a1a1a !important;
+  -webkit-text-fill-color: #1a1a1a !important;
+  border-radius: 8px;
+  padding: 4px 6px;
+}
+.verse-line.hl-yellow { background: #ffe566 !important; }
+.verse-line.hl-green { background: #a8e6a1 !important; }
+.verse-line.hl-blue { background: #9ec9ff !important; }
+.verse-line.hl-pink { background: #ffb3d1 !important; }
+html[data-kh-theme=dark] .verse-line.hl-yellow,
+html[data-kh-theme=dark] .verse-line.hl-green,
+html[data-kh-theme=dark] .verse-line.hl-blue,
+html[data-kh-theme=dark] .verse-line.hl-pink {
+  color: #111 !important;
+  -webkit-text-fill-color: #111 !important;
+}
+html[data-kh-theme=dark] .verse-line.hl-yellow span,
+html[data-kh-theme=dark] .verse-line.hl-green span,
+html[data-kh-theme=dark] .verse-line.hl-blue span,
+html[data-kh-theme=dark] .verse-line.hl-pink span {
+  color: #111 !important;
+  -webkit-text-fill-color: #111 !important;
+}
+.verse-line.kh-reading{background:rgba(199,173,98,0.32)!important;border-radius:10px;box-shadow:0 0 0 2px #c7ad62!important;}</style>
 <script>
 /* مشغّل القراءة الصوتية: توقف ورجوع لأي نقطة — إصلاح الموبايل v572 */
 (function(){
@@ -1924,7 +1950,7 @@ html:not([data-kh-theme="dark"]) #goalsList{padding-inline:24px!important;box-si
 })();
 </script>
 <script>
-window.KH_APP_VER = '574';
+window.KH_APP_VER = '575';
 
 /* تدوير/توسيع النص حسب عرض الشاشة — اختيار المستخدم v572 */
 window.khToggleLandscapeRead = function() {
@@ -4596,7 +4622,7 @@ try { localStorage.setItem('khalwati_lang', 'ar'); } catch (e) {}</script>
         var on = !!doneMap[k];
         var isToday = k === plan.key;
         cal += '<div title="' + k + '" style="width:18px;height:18px;border-radius:4px;margin:2px;background:' +
-          (on ? '#4B5C45' : '#e8d9b5') + ';border:2px solid ' + (isToday ? '#c9a227' : 'transparent') + ';"></div>';
+          (on ? '#4B5C45' : '#ffffff') + ';border:2px solid ' + (isToday ? '#c9a227' : 'rgba(201,162,39,0.45)') + ';"></div>';
       }
       function bar(p) {
         return '<div style="height:10px;background:#efe6d2;border-radius:8px;overflow:hidden;margin:4px 0 10px;"><div style="height:100%;width:' + p + '%;background:linear-gradient(90deg,#4B5C45,#c9a227);"></div></div>';
@@ -5437,9 +5463,22 @@ try { localStorage.setItem('khalwati_lang', 'ar'); } catch (e) {}</script>
     }).join('');
     body = '<div class="agpeya-prayer" style="text-align:right;color:var(--brown);">' + html + '</div>' +
      '<div style="margin-top:18px;border-top:1px dashed #e8d9b5;padding-top:12px;">' +
-     '<p style="font-size:12px;color:#8a7a60;margin-bottom:6px;">ملاحظاتك على صلاة ' + name + ' <span style="opacity:0.85;">(تُحفظ بتاريخ اليوم)</span>:</p>' +
-     '<textarea id="agpeyaText" style="width:100%;min-height:80px;padding:10px;border-radius:12px;border:1px solid #e8d9b5;font-family:inherit;font-size:14px;line-height:1.7;resize:vertical;">' + saved.replace(/</g, '&lt;') + '</textarea>' +
-     '<button class="save-btn" style="margin-top:8px;" onclick="saveAgpeyaHour(\'' + name + '\')">حفظ الملاحظات</button>' +
+      '<div style="margin-top:4px;">' +
+     '<p style="font-size:13px;color:#8a7a60;margin-bottom:8px;font-weight:700;">📝 ملاحظات صلاة ' + name + '</p>' +
+     '<textarea id="agpeyaText" placeholder="اكتبي ملاحظتك هنا…" style="width:100%;min-height:70px;padding:10px;border-radius:12px;border:1px solid #e8d9b5;font-family:inherit;font-size:14px;line-height:1.7;resize:vertical;background:#fffdf8;">' + saved.replace(/</g, '&lt;') + '</textarea>' +
+     '<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">' +
+      '<button type="button" class="save-btn" style="flex:1;margin:0;background:#5a7d4a;" onclick="saveAgpeyaNoteWithDate(\'' + name + '\')">📅 حفظ بتاريخ اليوم</button>' +
+      '<button type="button" class="save-btn" style="flex:1;margin:0;background:#8a7a60;" onclick="saveAgpeyaHour(\'' + name + '\')">💾 حفظ سريع</button>' +
+     '</div>' +
+     '<div style="display:flex;gap:6px;margin-top:10px;align-items:center;">' +
+      '<input type="date" id="agpeyaNoteSearchDate" style="flex:1;padding:8px;border-radius:10px;border:1px solid #d4c4a0;font-family:inherit;font-size:13px;background:#fffaf0;" />' +
+      '<button type="button" class="save-btn" style="margin:0;padding:8px 12px;background:#c9a227;" onclick="searchAgpeyaNotesByDate(\'' + name + '\')">🔍 بحث</button>' +
+      '<button type="button" class="save-btn" style="margin:0;padding:8px 12px;background:#6b5b3e;" onclick="showAllAgpeyaNotes(\'' + name + '\')">📋 الكل</button>' +
+     '</div>' +
+     '<div id="agpeyaNotesList" style="margin-top:10px;"></div>' +
+     '</div>' +
+     (function(){ setTimeout(function(){ try { showAllAgpeyaNotes(name); } catch(e){} }, 80); return ''; })() +
+
      '<button class="save-btn" style="margin-top:8px;background:#8a7a60;" onclick="openAgpeya()">رجوع للأجبية</button></div>';
    } else {
     body = '<div style="text-align:right;">' +
@@ -5472,28 +5511,106 @@ try { localStorage.setItem('khalwati_lang', 'ar'); } catch (e) {}</script>
   }
 
 
+  function khAgpeyaNotesLog() {
+   try { return JSON.parse(localStorage.getItem('khalwati_agpeya_notes_log') || '[]') || []; }
+   catch (e) { return []; }
+  }
+  function khAgpeyaNotesSaveLog(log) {
+   try { localStorage.setItem('khalwati_agpeya_notes_log', JSON.stringify(log)); } catch (e) {}
+  }
+  function khFmtNoteDate(d) {
+   try {
+     return d.toLocaleDateString('ar-EG', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+   } catch (e) {
+     return d.toISOString().slice(0, 10);
+   }
+  }
   function saveAgpeyaHour(name) {
    const data = loadData();
-   var txt = document.getElementById('agpeyaText').value;
-   var today = new Date();
-   var dateStr = today.toLocaleDateString('ar-EG', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+   var ta = document.getElementById('agpeyaText');
+   var txt = ta ? ta.value : '';
    data['agpeya_' + name] = txt;
-   data['agpeya_' + name + '_date'] = dateStr;
-   data['agpeya_' + name + '_ts'] = today.toISOString();
-   // سجل ملاحظات بالتاريخ
-   try {
-     var logKey = 'khalwati_agpeya_notes_log';
-     var log = [];
-     try { log = JSON.parse(localStorage.getItem(logKey) || '[]'); } catch (eL) { log = []; }
-     if (String(txt || '').trim()) {
-       log.unshift({ hour: name, text: txt, date: dateStr, ts: today.toISOString() });
-       if (log.length > 200) log = log.slice(0, 200);
-       localStorage.setItem(logKey, JSON.stringify(log));
-     }
-   } catch (eLog) {}
    saveData(data);
-   showToast((typeof t === 'function' ? t('saved') : 'تم الحفظ') + ' · ' + dateStr);
+   showToast(typeof t === 'function' ? t('saved') : 'تم الحفظ');
   }
+  function saveAgpeyaNoteWithDate(name) {
+   var ta = document.getElementById('agpeyaText');
+   var txt = ta ? String(ta.value || '').trim() : '';
+   if (!txt) {
+     showToast('اكتبي الملاحظة أولاً');
+     return;
+   }
+   var today = new Date();
+   var iso = today.toISOString();
+   var dateKey = iso.slice(0, 10); // YYYY-MM-DD
+   var dateStr = khFmtNoteDate(today);
+   var log = khAgpeyaNotesLog();
+   log.unshift({ id: 'n' + Date.now(), hour: name, text: txt, date: dateStr, dateKey: dateKey, ts: iso });
+   if (log.length > 300) log = log.slice(0, 300);
+   khAgpeyaNotesSaveLog(log);
+   // تحديث النص السريع أيضًا
+   try {
+     const data = loadData();
+     data['agpeya_' + name] = txt;
+     data['agpeya_' + name + '_date'] = dateStr;
+     data['agpeya_' + name + '_ts'] = iso;
+     saveData(data);
+   } catch (e) {}
+   if (ta) ta.value = '';
+   showToast('📅 تم حفظ الملاحظة · ' + dateStr);
+   try { showAllAgpeyaNotes(name); } catch (e2) {}
+  }
+  function renderAgpeyaNotesList(name, filterDateKey) {
+   var box = document.getElementById('agpeyaNotesList');
+   if (!box) return;
+   var log = khAgpeyaNotesLog().filter(function (n) { return n.hour === name; });
+   if (filterDateKey) {
+     log = log.filter(function (n) {
+       return (n.dateKey === filterDateKey) || (n.ts && String(n.ts).slice(0, 10) === filterDateKey);
+     });
+   }
+   if (!log.length) {
+     box.innerHTML = '<p style="font-size:12px;color:#8a7a60;text-align:center;margin:8px 0;">لا توجد ملاحظات' + (filterDateKey ? ' لهذا التاريخ' : '') + '</p>';
+     return;
+   }
+   var html = log.map(function (n, i) {
+     var safe = String(n.text || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');
+     return '<div style="background:rgba(245,230,200,0.35);border:1px solid #e8d9b5;border-radius:12px;padding:10px;margin:8px 0;text-align:right;">' +
+       '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">' +
+        '<span style="font-size:12px;color:#9C7A2E;font-weight:700;">📅 ' + (n.date || n.dateKey || '') + '</span>' +
+        '<button type="button" onclick="deleteAgpeyaNote(\'' + name + '\',\'' + (n.id || '') + '\')" style="border:none;background:transparent;color:#a65d4a;font-size:12px;cursor:pointer;">🗑 حذف</button>' +
+       '</div>' +
+       '<div style="font-size:14px;line-height:1.75;color:var(--brown);">' + safe + '</div>' +
+      '</div>';
+   }).join('');
+   box.innerHTML = html;
+  }
+  function showAllAgpeyaNotes(name) {
+   var inp = document.getElementById('agpeyaNoteSearchDate');
+   if (inp) inp.value = '';
+   renderAgpeyaNotesList(name, null);
+  }
+  function searchAgpeyaNotesByDate(name) {
+   var inp = document.getElementById('agpeyaNoteSearchDate');
+   var key = inp ? String(inp.value || '').trim() : '';
+   if (!key) {
+     showToast('اختاري تاريخ للبحث');
+     return;
+   }
+   renderAgpeyaNotesList(name, key);
+  }
+  function deleteAgpeyaNote(name, id) {
+   if (!id) return;
+   var log = khAgpeyaNotesLog().filter(function (n) { return n.id !== id; });
+   khAgpeyaNotesSaveLog(log);
+   showToast('تم الحذف');
+   renderAgpeyaNotesList(name, null);
+  }
+  window.saveAgpeyaNoteWithDate = saveAgpeyaNoteWithDate;
+  window.showAllAgpeyaNotes = showAllAgpeyaNotes;
+  window.searchAgpeyaNotesByDate = searchAgpeyaNotesByDate;
+  window.deleteAgpeyaNote = deleteAgpeyaNote;
+
 
   let bibleState = { testament: 'OT', bookIndex: 0, chapter: 0, version: 'AVD' };
   try {
@@ -16490,6 +16607,8 @@ if (window.AudioContext || window.webkitAudioContext) {
    const key = 'khalwati_hl_' + (el.getAttribute('data-ref')||'');
    if (color === 'clear') {
     el.classList.remove('hl-yellow','hl-green','hl-blue','hl-pink');
+    el.style.removeProperty('color');
+    el.style.removeProperty('-webkit-text-fill-color');
     localStorage.removeItem(key);
     showToast('تم إزالة التمييز');
     closeVerseMenu();
@@ -16497,6 +16616,9 @@ if (window.AudioContext || window.webkitAudioContext) {
    }
    el.classList.remove('hl-yellow','hl-green','hl-blue','hl-pink');
    el.classList.add('hl-' + color);
+   // خط أسود على الهايلايت لوضوح القراءة (خصوصًا في الوضع الليلي)
+   el.style.setProperty('color', '#111', 'important');
+   el.style.setProperty('-webkit-text-fill-color', '#111', 'important');
    localStorage.setItem(key, color);
    showToast('تم التمييز — سيبقى حتى تزيله');
    closeVerseMenu();
@@ -16518,6 +16640,8 @@ if (window.AudioContext || window.webkitAudioContext) {
     if (c) {
      el.classList.remove('hl-yellow','hl-green','hl-blue','hl-pink');
      el.classList.add('hl-' + c);
+     el.style.setProperty('color', '#111', 'important');
+     el.style.setProperty('-webkit-text-fill-color', '#111', 'important');
     }
    });
   }

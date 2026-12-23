@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-app-ver="572" lang="ar" dir="rtl">
+<html data-app-ver="573" lang="ar" dir="rtl">
 <head>
 <script>window.KH_NATIVE = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());</script>
   <meta charset="UTF-8">
@@ -1702,32 +1702,45 @@ div:has(> button[onclick="biblePauseSpeak()"]) input[type=range]{height:16px!imp
 div:has(> button[onclick="biblePauseSpeak()"]) p{display:none!important;}
 /* صورة المسيح في صلاة يسوع وكيرياليسون بالوضع الليلي */
 
-/* خلفية داخلية للنصوص في الوضع الليلي — صليب كحلي بإطار رقّ (v572) */
-html[data-kh-theme=dark] #prayerModal:not(.with-jesus-bg) .prayer-text,
-html[data-kh-theme=dark] #prayerModal:not(.with-jesus-bg) #prayerContent,
-html[data-kh-theme=dark] .modal:not(#khx):not(.with-jesus-bg) .modal-content .prayer-text {
-  background-image: url('kh-dark-inner-bg.jpg') !important;
-  background-size: cover !important;
-  background-position: center top !important;
-  background-repeat: no-repeat !important;
+/* خلفية داخلية للنصوص في الوضع الليلي — صليب كحلي بإطار رقّ (v573) */
+html[data-kh-theme=dark] #prayerModal .modal-content {
   background-color: #0a111f !important;
-  border-radius: 14px;
-  padding: 14px 12px !important;
+  background-image: url('kh-dark-inner-bg.jpg') !important;
+  background-size: 100% 100% !important;
+  background-position: center center !important;
+  background-repeat: no-repeat !important;
+  background-blend-mode: normal !important;
 }
-html[data-kh-theme=dark] #prayerModal:not(.with-jesus-bg) .prayer-text > *,
-html[data-kh-theme=dark] #prayerModal:not(.with-jesus-bg) #prayerContent > * {
+html[data-kh-theme=dark] #prayerModal .modal-header {
   background: transparent !important;
-}
-/* أيقونة/خلفية يسوع وكيرياليسون بدون صورة المسيح داخل النص — وضوح في الليلي */
-html[data-kh-theme=dark] #prayerModal.with-jesus-bg .modal-content {
-  background: linear-gradient(rgba(8,12,22,0.82), rgba(8,12,22,0.92)), #0a111f !important;
   background-image: none !important;
 }
+html[data-kh-theme=dark] #prayerModal .prayer-text,
+html[data-kh-theme=dark] #prayerModal #prayerContent {
+  background: transparent !important;
+  background-image: none !important;
+  background-color: transparent !important;
+  padding: 18px 16px !important;
+  border-radius: 0 !important;
+}
+html[data-kh-theme=dark] #prayerModal .prayer-text > *,
+html[data-kh-theme=dark] #prayerModal #prayerContent > * {
+  background: transparent !important;
+  background-image: none !important;
+}
+/* يسوع/كيرياليسون: بدون صورة المسيح في الليلي */
+html[data-kh-theme=dark] #prayerModal.with-jesus-bg .modal-content {
+  background-color: #0a111f !important;
+  background-image: url('kh-dark-inner-bg.jpg') !important;
+  background-size: 100% 100% !important;
+  background-position: center center !important;
+  background-repeat: no-repeat !important;
+}
 html[data-kh-theme=dark] #prayerModal.with-jesus-bg .prayer-text {
-  background: rgba(10,15,26,0.72) !important;
+  background: transparent !important;
   text-shadow: 0 1px 2px #000;
 }
-/* تنسيق سطور موحّد للنصوص */
+/* تنسيق سطور موحّد */
 .agpeya-prayer p, #prayerContent p, .prayer-text p {
   line-height: 1.95 !important;
   margin: 0 0 0.85em !important;
@@ -1738,7 +1751,6 @@ html[data-kh-theme=dark] #prayerModal.with-jesus-bg .prayer-text {
   text-align: right !important;
   margin: 1.1em 0 0.55em !important;
 }
-/* تدوير/عرض الشاشة أثناء القراءة */
 #prayerContent.kh-landscape-read {
   max-width: 100%;
   writing-mode: horizontal-tb;
@@ -1764,19 +1776,20 @@ html[data-kh-theme=dark] .kh-rotate-toggle {
   border-color: #c7ad62;
   background: rgba(199,173,98,0.15);
 }
-html[data-kh-theme=dark] #prayerModal.with-jesus-bg .modal-content{background:#0a111f!important;background-image:none!important;background-blend-mode:normal!important;}
+
 html[data-kh-theme=dark] #prayerModal .modal-header{background:rgba(10,15,26,0.70)!important;}
 html[data-kh-theme=dark] #prayerModal .modal-header *:not(button){color:#fff!important;}
 html[data-kh-theme=dark] #prayerModal.with-jesus-bg .prayer-text{background:rgba(10,15,26,0.58)!important;text-shadow:0 1px 3px #000;}
 </style>
 <style>
 /* شاشات القراءة: كحلي وكلام أبيض في الوضع الليلي */
-html[data-kh-theme=dark] .modal:not(#khx):not(.with-jesus-bg) .modal-content{background:#0a111f!important;background-image:none!important;background-blend-mode:normal!important;}
+/* dark modal-content bg handled by kh-dark-inner-bg on #prayerModal */
+html[data-kh-theme=dark] .modal:not(#khx):not(.with-jesus-bg):not(#prayerModal) .modal-content{background:#0a111f!important;background-image:none!important;background-blend-mode:normal!important;}
 html[data-kh-theme=dark] .modal:not(#khx):not(.with-jesus-bg) .modal-content :is(div,section,article,ol,ul,li,p,.card,.parchment-card,.modal-header){background-image:none!important;background-blend-mode:normal!important;}
 html[data-kh-theme=dark] .modal:not(#khx):not(.with-jesus-bg) .modal-content :is(div,section,article,ol,ul,li,p)::before,html[data-kh-theme=dark] .modal:not(#khx):not(.with-jesus-bg) .modal-content :is(div,section,article,ol,ul,li,p)::after{background-image:none!important;}
 html[data-kh-theme=dark] .modal:not(#khx):not(.with-jesus-bg) .modal-content :is(.modal-title,h1,h2,h3,h4,p,li,span,label,.bible-verse-text,.verse-line){color:#fff!important;-webkit-text-fill-color:#fff!important;}
 button[onclick="biblePauseSpeak()"]{display:none!important;}
-html[data-kh-theme=dark] .modal:not(#khx):not(.with-jesus-bg) .modal-content :is(.prayer-text,.modal-header){background:#0a111f!important;}
+/* neutralized: prayer-text solid bg conflict */
 </style>
 <style>
 /* الوضع الفاتح: الأهداف جوه ورقة البردي */
@@ -1911,7 +1924,7 @@ html:not([data-kh-theme="dark"]) #goalsList{padding-inline:24px!important;box-si
 })();
 </script>
 <script>
-window.KH_APP_VER = '572';
+window.KH_APP_VER = '573';
 
 /* تدوير/توسيع النص حسب عرض الشاشة — اختيار المستخدم v572 */
 window.khToggleLandscapeRead = function() {
@@ -6948,7 +6961,37 @@ function applyWheelLanguage() {
      }
      w.document.write('<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>' +
       title.replace(/</g,'') + '</title><style>body{font-family:Tahoma,Arial,sans-serif;padding:24px;line-height:1.9;}</style></head><body>' +
-      body + '<script>setTimeout(function(){window.print();},600);<\/script></body></html>');
+      body + '<script>setTimeout(function(){window.print();},600);<\/script>
+<script>
+(function(){
+  function khApplyDarkInnerBg(){
+    try {
+      if ((document.documentElement.getAttribute('data-kh-theme')||'') !== 'dark') return;
+      var mc = document.querySelector('#prayerModal .modal-content');
+      if (!mc) return;
+      mc.style.setProperty('background-image', "url('kh-dark-inner-bg.jpg')", 'important');
+      mc.style.setProperty('background-size', '100% 100%', 'important');
+      mc.style.setProperty('background-position', 'center center', 'important');
+      mc.style.setProperty('background-repeat', 'no-repeat', 'important');
+      mc.style.setProperty('background-color', '#0a111f', 'important');
+      var pt = document.querySelector('#prayerModal .prayer-text, #prayerModal #prayerContent');
+      if (pt) {
+        pt.style.setProperty('background', 'transparent', 'important');
+        pt.style.setProperty('background-image', 'none', 'important');
+      }
+    } catch(e){}
+  }
+  document.addEventListener('DOMContentLoaded', function(){
+    khApplyDarkInnerBg();
+    setInterval(khApplyDarkInnerBg, 2000);
+  });
+  var obs = new MutationObserver(function(){ khApplyDarkInnerBg(); });
+  if (document.documentElement) obs.observe(document.documentElement, {attributes:true, attributeFilter:['data-kh-theme']});
+  window.khApplyDarkInnerBg = khApplyDarkInnerBg;
+})();
+</script>
+
+</body></html>');
      w.document.close();
     }
    } catch (e) {
@@ -13143,9 +13186,12 @@ if (q.length < 2) {
    if (on) {
     modal.classList.add('with-jesus-bg');
     if (mc) {
-     // في الوضع الليلي: بدون صورة المسيح داخل الخلفية حتى لا تؤثر على وضوح النص
      if (isDark) {
-       mc.style.backgroundImage = 'none';
+       // خلفية الصليب الرقّية — بدون صورة المسيح
+       mc.style.backgroundImage = "url('kh-dark-inner-bg.jpg')";
+       mc.style.backgroundSize = '100% 100%';
+       mc.style.backgroundPosition = 'center center';
+       mc.style.backgroundRepeat = 'no-repeat';
        mc.style.backgroundColor = '#0a111f';
      } else {
        mc.style.backgroundImage = "url('jesus-prayer-bg.jpg'), url('jesus.jpg')";
@@ -13157,10 +13203,19 @@ if (q.length < 2) {
    } else {
     modal.classList.remove('with-jesus-bg');
     if (mc) {
-     mc.style.backgroundImage = '';
-     mc.style.backgroundColor = '';
-     mc.style.backgroundSize = '';
-     mc.style.backgroundPosition = '';
+     if (isDark) {
+       mc.style.backgroundImage = "url('kh-dark-inner-bg.jpg')";
+       mc.style.backgroundSize = '100% 100%';
+       mc.style.backgroundPosition = 'center center';
+       mc.style.backgroundRepeat = 'no-repeat';
+       mc.style.backgroundColor = '#0a111f';
+     } else {
+       mc.style.backgroundImage = '';
+       mc.style.backgroundColor = '';
+       mc.style.backgroundSize = '';
+       mc.style.backgroundPosition = '';
+       mc.style.backgroundRepeat = '';
+     }
     }
    }
   }

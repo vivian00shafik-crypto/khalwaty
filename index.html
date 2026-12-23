@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-app-ver="575" lang="ar" dir="rtl">
+<html data-app-ver="576" lang="ar" dir="rtl">
 <head>
 <script>window.KH_NATIVE = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());</script>
   <meta charset="UTF-8">
@@ -1950,7 +1950,7 @@ html[data-kh-theme=dark] .verse-line.hl-pink span {
 })();
 </script>
 <script>
-window.KH_APP_VER = '575';
+window.KH_APP_VER = '576';
 
 /* تدوير/توسيع النص حسب عرض الشاشة — اختيار المستخدم v572 */
 window.khToggleLandscapeRead = function() {
@@ -5477,7 +5477,7 @@ try { localStorage.setItem('khalwati_lang', 'ar'); } catch (e) {}</script>
      '</div>' +
      '<div id="agpeyaNotesList" style="margin-top:10px;"></div>' +
      '</div>' +
-     (function(){ setTimeout(function(){ try { showAllAgpeyaNotes(name); } catch(e){} }, 80); return ''; })() +
+
 
      '<button class="save-btn" style="margin-top:8px;background:#8a7a60;" onclick="openAgpeya()">رجوع للأجبية</button></div>';
    } else {
@@ -5489,6 +5489,12 @@ try { localStorage.setItem('khalwati_lang', 'ar'); } catch (e) {}</script>
    }
    document.getElementById('prayerContent').innerHTML = body;
    document.getElementById('prayerModal').classList.add('active');
+   try {
+     var _agName = (typeof name !== 'undefined') ? name : '';
+     if (_agName && document.getElementById('agpeyaNotesList')) {
+       setTimeout(function(){ try { window.showAllAgpeyaNotes(_agName); } catch(e){} }, 100);
+     }
+   } catch (eAgN) {}
    // شريط الموسيقى داخل كل ساعة (باكر / السادسة / … / أخرى)
    try {
     var pc = document.getElementById('prayerContent');
@@ -5511,108 +5517,153 @@ try { localStorage.setItem('khalwati_lang', 'ar'); } catch (e) {}</script>
   }
 
 
-  function khAgpeyaNotesLog() {
-   try { return JSON.parse(localStorage.getItem('khalwati_agpeya_notes_log') || '[]') || []; }
-   catch (e) { return []; }
-  }
-  function khAgpeyaNotesSaveLog(log) {
-   try { localStorage.setItem('khalwati_agpeya_notes_log', JSON.stringify(log)); } catch (e) {}
-  }
-  function khFmtNoteDate(d) {
-   try {
-     return d.toLocaleDateString('ar-EG', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
-   } catch (e) {
-     return d.toISOString().slice(0, 10);
-   }
-  }
-  function saveAgpeyaHour(name) {
-   const data = loadData();
-   var ta = document.getElementById('agpeyaText');
-   var txt = ta ? ta.value : '';
-   data['agpeya_' + name] = txt;
-   saveData(data);
-   showToast(typeof t === 'function' ? t('saved') : 'تم الحفظ');
-  }
-  function saveAgpeyaNoteWithDate(name) {
-   var ta = document.getElementById('agpeyaText');
-   var txt = ta ? String(ta.value || '').trim() : '';
-   if (!txt) {
-     showToast('اكتبي الملاحظة أولاً');
-     return;
-   }
-   var today = new Date();
-   var iso = today.toISOString();
-   var dateKey = iso.slice(0, 10); // YYYY-MM-DD
-   var dateStr = khFmtNoteDate(today);
-   var log = khAgpeyaNotesLog();
-   log.unshift({ id: 'n' + Date.now(), hour: name, text: txt, date: dateStr, dateKey: dateKey, ts: iso });
-   if (log.length > 300) log = log.slice(0, 300);
-   khAgpeyaNotesSaveLog(log);
-   // تحديث النص السريع أيضًا
-   try {
-     const data = loadData();
-     data['agpeya_' + name] = txt;
-     data['agpeya_' + name + '_date'] = dateStr;
-     data['agpeya_' + name + '_ts'] = iso;
-     saveData(data);
-   } catch (e) {}
-   if (ta) ta.value = '';
-   showToast('📅 تم حفظ الملاحظة · ' + dateStr);
-   try { showAllAgpeyaNotes(name); } catch (e2) {}
-  }
-  function renderAgpeyaNotesList(name, filterDateKey) {
-   var box = document.getElementById('agpeyaNotesList');
-   if (!box) return;
-   var log = khAgpeyaNotesLog().filter(function (n) { return n.hour === name; });
-   if (filterDateKey) {
-     log = log.filter(function (n) {
-       return (n.dateKey === filterDateKey) || (n.ts && String(n.ts).slice(0, 10) === filterDateKey);
-     });
-   }
-   if (!log.length) {
-     box.innerHTML = '<p style="font-size:12px;color:#8a7a60;text-align:center;margin:8px 0;">لا توجد ملاحظات' + (filterDateKey ? ' لهذا التاريخ' : '') + '</p>';
-     return;
-   }
-   var html = log.map(function (n, i) {
-     var safe = String(n.text || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');
-     return '<div style="background:rgba(245,230,200,0.35);border:1px solid #e8d9b5;border-radius:12px;padding:10px;margin:8px 0;text-align:right;">' +
-       '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">' +
-        '<span style="font-size:12px;color:#9C7A2E;font-weight:700;">📅 ' + (n.date || n.dateKey || '') + '</span>' +
-        '<button type="button" onclick="deleteAgpeyaNote(\'' + name + '\',\'' + (n.id || '') + '\')" style="border:none;background:transparent;color:#a65d4a;font-size:12px;cursor:pointer;">🗑 حذف</button>' +
-       '</div>' +
-       '<div style="font-size:14px;line-height:1.75;color:var(--brown);">' + safe + '</div>' +
-      '</div>';
-   }).join('');
-   box.innerHTML = html;
-  }
-  function showAllAgpeyaNotes(name) {
-   var inp = document.getElementById('agpeyaNoteSearchDate');
-   if (inp) inp.value = '';
-   renderAgpeyaNotesList(name, null);
-  }
-  function searchAgpeyaNotesByDate(name) {
-   var inp = document.getElementById('agpeyaNoteSearchDate');
-   var key = inp ? String(inp.value || '').trim() : '';
-   if (!key) {
-     showToast('اختاري تاريخ للبحث');
-     return;
-   }
-   renderAgpeyaNotesList(name, key);
-  }
-  function deleteAgpeyaNote(name, id) {
-   if (!id) return;
-   var log = khAgpeyaNotesLog().filter(function (n) { return n.id !== id; });
-   khAgpeyaNotesSaveLog(log);
-   showToast('تم الحذف');
-   renderAgpeyaNotesList(name, null);
-  }
-  window.saveAgpeyaNoteWithDate = saveAgpeyaNoteWithDate;
-  window.showAllAgpeyaNotes = showAllAgpeyaNotes;
-  window.searchAgpeyaNotesByDate = searchAgpeyaNotesByDate;
-  window.deleteAgpeyaNote = deleteAgpeyaNote;
+  
+  /* ===== ملاحظات الأجبية بالتاريخ — v576 ===== */
+  window.khAgpeyaNotesLog = function () {
+    try { return JSON.parse(localStorage.getItem('khalwati_agpeya_notes_log') || '[]') || []; }
+    catch (e) { return []; }
+  };
+  window.khAgpeyaNotesSaveLog = function (log) {
+    try { localStorage.setItem('khalwati_agpeya_notes_log', JSON.stringify(log)); } catch (e) {}
+  };
+  window.khFmtNoteDate = function (d) {
+    try {
+      return d.toLocaleDateString('ar-EG', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+    } catch (e) {
+      return d.toISOString().slice(0, 10);
+    }
+  };
+  window.saveAgpeyaHour = function (name) {
+    try {
+      var data = loadData();
+      var ta = document.getElementById('agpeyaText');
+      var txt = ta ? ta.value : '';
+      data['agpeya_' + name] = txt;
+      saveData(data);
+      showToast(typeof t === 'function' ? t('saved') : 'تم الحفظ');
+    } catch (e) { console.log('saveAgpeyaHour', e); }
+  };
+  window.saveAgpeyaNoteWithDate = function (name) {
+    try {
+      var ta = document.getElementById('agpeyaText');
+      var txt = ta ? String(ta.value || '').trim() : '';
+      if (!txt) { showToast('اكتبي الملاحظة أولاً'); return; }
+      var today = new Date();
+      var iso = today.toISOString();
+      var dateKey = iso.slice(0, 10);
+      var dateStr = window.khFmtNoteDate(today);
+      var log = window.khAgpeyaNotesLog();
+      // منع التكرار: نفس النص في نفس اليوم لنفس الساعة
+      var dup = log.some(function (n) {
+        return n.hour === name && n.dateKey === dateKey && String(n.text || '').trim() === txt;
+      });
+      if (dup) {
+        showToast('الملاحظة محفوظة بالفعل اليوم');
+        window.showAllAgpeyaNotes(name);
+        return;
+      }
+      log.unshift({ id: 'n' + Date.now() + Math.floor(Math.random()*1000), hour: name, text: txt, date: dateStr, dateKey: dateKey, ts: iso });
+      if (log.length > 300) log = log.slice(0, 300);
+      window.khAgpeyaNotesSaveLog(log);
+      try {
+        var data = loadData();
+        data['agpeya_' + name] = txt;
+        data['agpeya_' + name + '_date'] = dateStr;
+        data['agpeya_' + name + '_ts'] = iso;
+        saveData(data);
+      } catch (e) {}
+      if (ta) ta.value = '';
+      showToast('📅 تم الحفظ · ' + dateStr);
+      window.showAllAgpeyaNotes(name);
+    } catch (e) { console.log('saveAgpeyaNoteWithDate', e); showToast('تعذر الحفظ'); }
+  };
+  window.renderAgpeyaNotesList = function (name, filterDateKey) {
+    try {
+      var box = document.getElementById('agpeyaNotesList');
+      if (!box) return;
+      var log = window.khAgpeyaNotesLog().filter(function (n) { return n.hour === name; });
+      if (filterDateKey) {
+        log = log.filter(function (n) {
+          return (n.dateKey === filterDateKey) || (n.ts && String(n.ts).slice(0, 10) === filterDateKey);
+        });
+      }
+      // إزالة تكرارات قديمة ظاهرية (نفس id أو نفس نص+تاريخ)
+      var seen = {};
+      log = log.filter(function (n) {
+        var k = (n.id || '') + '|' + (n.dateKey || '') + '|' + String(n.text || '').trim();
+        if (seen[k]) return false;
+        seen[k] = 1;
+        return true;
+      });
+      if (!log.length) {
+        box.innerHTML = '<p style="font-size:12px;color:#8a7a60;text-align:center;margin:8px 0;">لا توجد ملاحظات' + (filterDateKey ? ' لهذا التاريخ' : '') + '</p>';
+        return;
+      }
+      box.innerHTML = log.map(function (n) {
+        var safe = String(n.text || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');
+        var nid = String(n.id || '').replace(/'/g, '');
+        var nhour = String(name || '').replace(/'/g, '');
+        return '<div class="agpeya-note-item" data-note-id="' + nid + '" style="background:rgba(245,230,200,0.35);border:1px solid #e8d9b5;border-radius:12px;padding:10px;margin:8px 0;text-align:right;">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">' +
+            '<span style="font-size:12px;color:#9C7A2E;font-weight:700;">📅 ' + (n.date || n.dateKey || '') + '</span>' +
+            '<button type="button" class="agpeya-note-del" data-hour="' + nhour + '" data-id="' + nid + '" style="border:none;background:#a65d4a;color:#fff;font-size:12px;cursor:pointer;padding:4px 10px;border-radius:8px;">🗑 حذف</button>' +
+          '</div>' +
+          '<div style="font-size:14px;line-height:1.75;color:var(--brown);">' + safe + '</div>' +
+        '</div>';
+      }).join('');
+      // event delegation — يعمل حتى لو inline onclick اتكسر
+      box.querySelectorAll('.agpeya-note-del').forEach(function (btn) {
+        btn.addEventListener('click', function (ev) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          var id = btn.getAttribute('data-id');
+          var hour = btn.getAttribute('data-hour');
+          window.deleteAgpeyaNote(hour, id);
+        });
+      });
+    } catch (e) { console.log('renderAgpeyaNotesList', e); }
+  };
+  window.showAllAgpeyaNotes = function (name) {
+    try {
+      var inp = document.getElementById('agpeyaNoteSearchDate');
+      if (inp) inp.value = '';
+      window.renderAgpeyaNotesList(name, null);
+    } catch (e) { console.log(e); }
+  };
+  window.searchAgpeyaNotesByDate = function (name) {
+    try {
+      var inp = document.getElementById('agpeyaNoteSearchDate');
+      var key = inp ? String(inp.value || '').trim() : '';
+      if (!key) { showToast('اختاري تاريخ للبحث'); return; }
+      window.renderAgpeyaNotesList(name, key);
+    } catch (e) { console.log(e); }
+  };
+  window.deleteAgpeyaNote = function (name, id) {
+    try {
+      if (!id) { showToast('لا يمكن الحذف'); return; }
+      var log = window.khAgpeyaNotesLog().filter(function (n) { return String(n.id) !== String(id); });
+      window.khAgpeyaNotesSaveLog(log);
+      showToast('تم الحذف');
+      window.renderAgpeyaNotesList(name, null);
+    } catch (e) { console.log('deleteAgpeyaNote', e); showToast('تعذر الحذف'); }
+  };
+  // تنظيف التكرارات القديمة مرة واحدة
+  (function cleanupDupNotes() {
+    try {
+      var log = window.khAgpeyaNotesLog();
+      var seen = {}, out = [];
+      log.forEach(function (n) {
+        var k = (n.hour || '') + '|' + (n.dateKey || (n.ts || '').slice(0, 10)) + '|' + String(n.text || '').trim();
+        if (seen[k]) return;
+        seen[k] = 1;
+        if (!n.id) n.id = 'n' + Date.now() + Math.floor(Math.random() * 9999);
+        out.push(n);
+      });
+      if (out.length !== log.length) window.khAgpeyaNotesSaveLog(out);
+    } catch (e) {}
+  })();
 
-
-  let bibleState = { testament: 'OT', bookIndex: 0, chapter: 0, version: 'AVD' };
+let bibleState = { testament: 'OT', bookIndex: 0, chapter: 0, version: 'AVD' };
   try {
    var _bv = localStorage.getItem('khalwati_bible_version');
    if (_bv === 'AVD' || _bv === 'WEB') bibleState.version = _bv;

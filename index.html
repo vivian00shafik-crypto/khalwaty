@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-app-ver="576" lang="ar" dir="rtl">
+<html data-app-ver="577" lang="ar" dir="rtl">
 <head>
 <script>window.KH_NATIVE = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());</script>
   <meta charset="UTF-8">
@@ -1950,7 +1950,7 @@ html[data-kh-theme=dark] .verse-line.hl-pink span {
 })();
 </script>
 <script>
-window.KH_APP_VER = '576';
+window.KH_APP_VER = '577';
 
 /* تدوير/توسيع النص حسب عرض الشاشة — اختيار المستخدم v572 */
 window.khToggleLandscapeRead = function() {
@@ -4603,6 +4603,298 @@ try { localStorage.setItem('khalwati_lang', 'ar'); } catch (e) {}</script>
       }, function () { try { showToast('تعذر تحميل الكتاب المقدس'); } catch (e3) {} });
     } catch (e) { console.log('khOpenPlanChapter', e); }
   }
+  
+  /* ===== راديو الكتاب المقدس — من التكوين إلى الرؤيا مع استكمال الموضع v577 ===== */
+  window._bibleRadio = window._bibleRadio || {
+    playing: false,
+    paused: false,
+    bookIndex: 0,
+    chapterIndex: 0,
+    verseIndex: 0,
+    token: 0
+  };
+  function bibleRadioLoadPos() {
+    try {
+      var p = JSON.parse(localStorage.getItem('khalwati_bible_radio_pos') || 'null');
+      if (p && typeof p === 'object') {
+        window._bibleRadio.bookIndex = Math.max(0, p.bookIndex|0);
+        window._bibleRadio.chapterIndex = Math.max(0, p.chapterIndex|0);
+        window._bibleRadio.verseIndex = Math.max(0, p.verseIndex|0);
+      }
+    } catch (e) {}
+  }
+  function bibleRadioSavePos() {
+    try {
+      var r = window._bibleRadio;
+      localStorage.setItem('khalwati_bible_radio_pos', JSON.stringify({
+        bookIndex: r.bookIndex|0,
+        chapterIndex: r.chapterIndex|0,
+        verseIndex: r.verseIndex|0,
+        savedAt: new Date().toISOString()
+      }));
+    } catch (e) {}
+  }
+  function bibleRadioBooks() {
+    try {
+      if (typeof getMergedBibleBooks === 'function') return getMergedBibleBooks() || [];
+    } catch (e) {}
+    return (window.BIBLE_SVD && window.BIBLE_SVD.books) ? window.BIBLE_SVD.books : [];
+  }
+  function bibleRadioPickVoice() {
+    try {
+      var voices = speechSynthesis.getVoices() || [];
+      var prefer = ['ar-EG', 'ar-SA', 'ar-XA', 'ar'];
+      for (var i = 0; i < prefer.length; i++) {
+        var p = prefer[i];
+        var v = voices.find(function (x) {
+          return x.lang && x.lang.toLowerCase().indexOf(p.toLowerCase()) === 0
+            && /female|woman|noura|salma|hoda|laila|neural|premium|enhanced/i.test(x.name || '');
+        });
+        if (v) return v;
+      }
+      for (var j = 0; j < prefer.length; j++) {
+        var p2 = prefer[j];
+        var v2 = voices.find(function (x) { return x.lang && x.lang.toLowerCase().indexOf(p2.toLowerCase()) === 0; });
+        if (v2) return v2;
+      }
+      return voices.find(function (x) { return x.lang && /ar/i.test(x.lang); }) || null;
+    } catch (e) { return null; }
+  }
+  function bibleRadioStrip(v) {
+    return String(v || '')
+      .replace(/^\s*آية\s*\d+[\.:\-–—]?\s*/i, '')
+      .replace(/^\s*\d+[\-–—:\.]\s*/, '')
+      .replace(/^\s*\d+\s+/, '')
+      .trim();
+  }
+  function bibleRadioStatusText() {
+    var books = bibleRadioBooks();
+    var r = window._bibleRadio;
+    var book = books[r.bookIndex];
+    if (!book) return 'جاهز للتشغيل من سفر التكوين';
+    var ch = (r.chapterIndex|0) + 1;
+    var vs = (r.verseIndex|0) + 1;
+    return (book.name || 'سفر') + ' — إصحاح ' + ch + ' · آية ' + vs;
+  }
+  function bibleRadioUpdateUI() {
+    try {
+      var st = document.getElementById('bibleRadioStatus');
+      if (st) st.textContent = bibleRadioStatusText();
+      var btn = document.getElementById('bibleRadioPlayBtn');
+      if (btn) {
+        if (window._bibleRadio.playing && !window._bibleRadio.paused) {
+          btn.textContent = '⏸ إيقاف مؤقت';
+          btn.style.background = '#a65d4a';
+        } else if (window._bibleRadio.playing && window._bibleRadio.paused) {
+          btn.textContent = '▶ متابعة';
+          btn.style.background = '#5a7d4a';
+        } else {
+          btn.textContent = '▶ تشغيل الراديو';
+          btn.style.background = '#2a4a6b';
+        }
+      }
+    } catch (e) {}
+  }
+  function bibleRadioStop(full) {
+    window._bibleRadio.token++;
+    window._bibleRadio.playing = false;
+    window._bibleRadio.paused = false;
+    try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
+    try { if (typeof bibleStopSpeak === 'function') bibleStopSpeak(); } catch (e2) {}
+    bibleRadioSavePos();
+    bibleRadioUpdateUI();
+    if (full && typeof showToast === 'function') showToast('تم إيقاف راديو الكتاب');
+  }
+  function bibleRadioPause() {
+    if (!window._bibleRadio.playing) return;
+    window._bibleRadio.paused = true;
+    window._bibleRadio.token++;
+    try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
+    bibleRadioSavePos();
+    bibleRadioUpdateUI();
+    if (typeof showToast === 'function') showToast('إيقاف مؤقت — الموضع محفوظ');
+  }
+  function bibleRadioAdvance() {
+    var books = bibleRadioBooks();
+    var r = window._bibleRadio;
+    var book = books[r.bookIndex];
+    if (!book) { bibleRadioStop(true); return false; }
+    var chapters = book.chapters || [];
+    var verses = chapters[r.chapterIndex] || [];
+    r.verseIndex++;
+    if (r.verseIndex >= verses.length) {
+      r.verseIndex = 0;
+      r.chapterIndex++;
+      if (r.chapterIndex >= chapters.length) {
+        r.chapterIndex = 0;
+        r.bookIndex++;
+        if (r.bookIndex >= books.length) {
+          // انتهت الرؤيا — إعادة من التكوين
+          r.bookIndex = 0;
+          r.chapterIndex = 0;
+          r.verseIndex = 0;
+          bibleRadioSavePos();
+          if (typeof showToast === 'function') showToast('انتهت الرؤيا — نبدأ من التكوين من جديد 📖');
+        }
+      }
+    }
+    bibleRadioSavePos();
+    return true;
+  }
+  function bibleRadioSpeakNext() {
+    if (!window._bibleRadio.playing || window._bibleRadio.paused) return;
+    if (!window.speechSynthesis) {
+      if (typeof showToast === 'function') showToast('الجهاز لا يدعم القراءة الصوتية');
+      bibleRadioStop(false);
+      return;
+    }
+    var books = bibleRadioBooks();
+    var r = window._bibleRadio;
+    if (!books.length) {
+      if (typeof showToast === 'function') showToast('نص الكتاب غير محمّل بعد');
+      bibleRadioStop(false);
+      return;
+    }
+    // تأكد من صحة الفهارس
+    if (r.bookIndex >= books.length) r.bookIndex = 0;
+    var book = books[r.bookIndex];
+    var chapters = (book && book.chapters) || [];
+    if (r.chapterIndex >= chapters.length) { r.chapterIndex = 0; r.verseIndex = 0; }
+    var verses = chapters[r.chapterIndex] || [];
+    if (!verses.length) {
+      if (!bibleRadioAdvance()) return;
+      setTimeout(bibleRadioSpeakNext, 30);
+      return;
+    }
+    if (r.verseIndex >= verses.length) {
+      if (!bibleRadioAdvance()) return;
+      setTimeout(bibleRadioSpeakNext, 30);
+      return;
+    }
+
+    var my = ++window._bibleRadio.token;
+    var text = bibleRadioStrip(verses[r.verseIndex]);
+    // مقدمة قصيرة عند أول آية من إصحاح
+    if (r.verseIndex === 0) {
+      var intro = (book.name || '') + '، الإصحاح ' + (r.chapterIndex + 1) + '.';
+      text = intro + ' ' + text;
+    }
+    if (!text) {
+      bibleRadioAdvance();
+      setTimeout(bibleRadioSpeakNext, 20);
+      return;
+    }
+
+    bibleRadioUpdateUI();
+
+    try { speechSynthesis.getVoices(); } catch (eV) {}
+    var u = new SpeechSynthesisUtterance(text);
+    u.lang = 'ar-EG';
+    // صوت أوضح وأهدأ
+    u.rate = parseFloat(localStorage.getItem('khalwati_bible_radio_rate') || '0.88') || 0.88;
+    u.pitch = 1.05;
+    var voice = bibleRadioPickVoice();
+    if (voice) u.voice = voice;
+    u.onend = function () {
+      if (my !== window._bibleRadio.token) return;
+      if (!window._bibleRadio.playing || window._bibleRadio.paused) return;
+      bibleRadioAdvance();
+      setTimeout(bibleRadioSpeakNext, 120);
+    };
+    u.onerror = function () {
+      if (my !== window._bibleRadio.token) return;
+      // تخطي الآية عند الخطأ
+      bibleRadioAdvance();
+      setTimeout(bibleRadioSpeakNext, 200);
+    };
+    try {
+      speechSynthesis.cancel();
+    } catch (eC) {}
+    setTimeout(function () {
+      if (my !== window._bibleRadio.token) return;
+      try { speechSynthesis.speak(u); } catch (eS) {
+        bibleRadioAdvance();
+        setTimeout(bibleRadioSpeakNext, 250);
+      }
+    }, 50);
+  }
+  function bibleRadioToggle() {
+    bibleRadioLoadPos();
+    if (!window.speechSynthesis) {
+      showToast('الجهاز لا يدعم القراءة الصوتية — فعّلي صوت عربي من إعدادات الموبايل');
+      return;
+    }
+    try { speechSynthesis.getVoices(); } catch (e) {}
+    var r = window._bibleRadio;
+    if (r.playing && !r.paused) {
+      bibleRadioPause();
+      return;
+    }
+    if (r.playing && r.paused) {
+      r.paused = false;
+      r.playing = true;
+      bibleRadioUpdateUI();
+      bibleRadioSpeakNext();
+      showToast('متابعة الراديو 📻');
+      return;
+    }
+    // تشغيل جديد / استكمال
+    try {
+      if (typeof stopAllAppAudio === 'function') stopAllAppAudio('bible');
+    } catch (eA) {}
+    try {
+      if (typeof stopBibleMusic === 'function') stopBibleMusic();
+    } catch (eM) {}
+    r.playing = true;
+    r.paused = false;
+    bibleRadioUpdateUI();
+    showToast('📻 راديو الكتاب — ' + bibleRadioStatusText());
+    bibleRadioSpeakNext();
+  }
+  function bibleRadioReset() {
+    bibleRadioStop(false);
+    window._bibleRadio.bookIndex = 0;
+    window._bibleRadio.chapterIndex = 0;
+    window._bibleRadio.verseIndex = 0;
+    bibleRadioSavePos();
+    bibleRadioUpdateUI();
+    showToast('تم الرجوع لبداية التكوين');
+  }
+  function openBibleRadio() {
+    bibleRadioLoadPos();
+    try { setPrayerJesusBg(false); } catch (e) {}
+    var titleEl = document.getElementById('prayerTitle');
+    if (titleEl) titleEl.textContent = '📻 راديو الكتاب المقدس';
+    var pos = bibleRadioStatusText();
+    var h = '';
+    h += '<div style="text-align:center;padding:8px 4px 16px;">';
+    h += '<div style="font-size:42px;margin-bottom:8px;">📻</div>';
+    h += '<div style="font-weight:800;font-size:17px;color:#2a4a6b;margin-bottom:6px;">راديو الكتاب المقدس</div>';
+    h += '<p style="font-size:13px;color:#6b5b3e;line-height:1.75;margin:0 0 12px;">قراءة متصلة من <b>التكوين</b> حتى <b>الرؤيا</b>. الموضع يُحفظ تلقائيًا، وعند العودة يُستكمل من حيث توقفتِ.</p>';
+    h += '<div id="bibleRadioStatus" style="background:rgba(42,74,107,0.08);border:1px solid #c5d4e8;border-radius:12px;padding:10px;margin-bottom:12px;font-weight:700;color:#2a4a6b;font-size:14px;">' + pos + '</div>';
+    h += '<button type="button" id="bibleRadioPlayBtn" class="save-btn" style="width:100%;margin:0 0 8px;background:#2a4a6b;" onclick="bibleRadioToggle()">▶ تشغيل الراديو</button>';
+    h += '<div style="display:flex;gap:8px;margin-bottom:8px;">';
+    h += '<button type="button" class="save-btn" style="flex:1;margin:0;background:#a65d4a;" onclick="bibleRadioStop(true)">⏹ إيقاف</button>';
+    h += '<button type="button" class="save-btn" style="flex:1;margin:0;background:#8a7a60;" onclick="bibleRadioReset()">⏮ من التكوين</button>';
+    h += '</div>';
+    h += '<label style="display:flex;align-items:center;gap:8px;font-size:12px;color:#6b5b3e;margin:10px 0;justify-content:center;">سرعة القراءة ';
+    h += '<input type="range" min="0.7" max="1.15" step="0.05" value="' + (localStorage.getItem('khalwati_bible_radio_rate') || '0.88') + '" oninput="localStorage.setItem(\'khalwati_bible_radio_rate\', this.value)" style="flex:1;max-width:160px;" />';
+    h += '</label>';
+    h += '<p style="font-size:11px;color:#8a7a60;line-height:1.65;margin:8px 0 0;text-align:center;">الصوت من قارئ الموبايل العربي. لاختيار صوت أوضح: إعدادات الهاتف ← اللغة والصوت ← الصوت العربي.<br>التشكيل يظهر إن وُجد في نسخة النص المحمّلة على الجهاز.</p>';
+    h += '<button type="button" class="save-btn" style="width:100%;margin-top:14px;background:#6b5b3e;" onclick="openHeightsPlan()">← رجوع إلى المرتفعات</button>';
+    h += '</div>';
+    document.getElementById('prayerContent').innerHTML = h;
+    document.getElementById('prayerModal').classList.add('active');
+    bibleRadioUpdateUI();
+  }
+  window.openBibleRadio = openBibleRadio;
+  window.bibleRadioToggle = bibleRadioToggle;
+  window.bibleRadioStop = bibleRadioStop;
+  window.bibleRadioReset = bibleRadioReset;
+  // استعادة الموضع عند التحميل
+  try { bibleRadioLoadPos(); } catch (e) {}
+
+
   function openHeightsPlan() {
     try {
       var plan = khHeightsPlanForDate(new Date());
@@ -4631,6 +4923,7 @@ try { localStorage.setItem('khalwati_lang', 'ar'); } catch (e) {}</script>
       var h = '';
       h += '<div style="text-align:center;margin-bottom:12px;"><img src="' + (window.KH_HEIGHTS_ICON || '') + '" alt="" style="width:88px;height:88px;border-radius:50%;object-fit:contain;"></div>';
       h += '<button type="button" class="save-btn" style="width:100%;margin:0 0 12px;background:#9C7A2E;" onclick="openKhFeelings()">💛 كلمة الله تتعامل مع مشاعرك</button>';
+      h += '<button type="button" class="save-btn" style="width:100%;margin:0 0 12px;background:#2a4a6b;" onclick="openBibleRadio()">📻 راديو الكتاب المقدس</button>';
       h += '<div style="text-align:center;font-weight:800;color:#5a4a2a;margin-bottom:10px;font-size:16px;">رحلة قراءة الكتاب المقدس</div>';
       h += '<div style="background:rgba(255,253,248,.97);border:1px solid #e8d9b5;border-radius:14px;padding:12px;margin-bottom:10px;line-height:1.9;">';
       h += '<div style="font-weight:800;color:#9C7A2E;margin-bottom:6px;">📖 قراءة اليوم <span style="font-weight:600;color:#8a7a60;font-size:12px;">(اليوم ' + plan.dayNo + ' من رحلتك)</span></div>';

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-app-ver="578" lang="ar" dir="rtl">
+<html data-app-ver="579" lang="ar" dir="rtl">
 <head>
 <script>window.KH_NATIVE = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());</script>
   <meta charset="UTF-8">
@@ -1935,7 +1935,10 @@ html[data-kh-theme=dark] .verse-line.hl-pink span {
     bar.onclick=function(e){e.stopPropagation();};
   }
   function draw(){
-    if(!bar) build(); bar.style.display='block';
+    if(!bar) build();
+    // إخفاء شريط النص أثناء راديو الكتاب
+    if(window._bibleRadio && window._bibleRadio.playing){ bar.style.display='none'; return; }
+    bar.style.display='block';
     var s=bar.querySelector('select');
     s.textContent='';
     list.forEach(function(x,i){ var o=document.createElement('option'); o.value=i; o.textContent=(i+1)+'. '+x.text.slice(0,45); s.appendChild(o); });
@@ -1950,7 +1953,7 @@ html[data-kh-theme=dark] .verse-line.hl-pink span {
 })();
 </script>
 <script>
-window.KH_APP_VER = '578';
+window.KH_APP_VER = '579';
 
 /* تدوير/توسيع النص حسب عرض الشاشة — اختيار المستخدم v572 */
 window.khToggleLandscapeRead = function() {
@@ -4702,27 +4705,117 @@ try { localStorage.setItem('khalwati_lang', 'ar'); } catch (e) {}</script>
       }
     } catch (e) {}
   }
+  function bibleRadioHidePlayerBar() {
+    try {
+      var bar = document.getElementById('khPlayer');
+      if (bar) bar.style.display = 'none';
+    } catch (e) {}
+  }
+  function bibleRadioEnsureSilentAudio() {
+    // صوت صامت حلقي يبقي جلسة الصوت حية عند الانتقال لتطبيق آخر (قدر الإمكان)
+    try {
+      var a = document.getElementById('bibleRadioSilentAudio');
+      if (!a) {
+        a = document.createElement('audio');
+        a.id = 'bibleRadioSilentAudio';
+        a.loop = true;
+        a.preload = 'auto';
+        a.setAttribute('playsinline', '');
+        a.setAttribute('webkit-playsinline', '');
+        // موجة صامتة قصيرة (WAV)
+        a.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
+        a.volume = 0.01;
+        document.body.appendChild(a);
+      }
+      var p = a.play();
+      if (p && p.catch) p.catch(function () {});
+    } catch (e) {}
+  }
+  function bibleRadioStopSilentAudio() {
+    try {
+      var a = document.getElementById('bibleRadioSilentAudio');
+      if (a) { a.pause(); }
+    } catch (e) {}
+  }
+  function bibleRadioSetupMediaSession() {
+    try {
+      if (!('mediaSession' in navigator)) return;
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: 'راديو الكتاب المقدس',
+        artist: 'خلوتي',
+        album: 'الكتاب المقدس'
+      });
+      navigator.mediaSession.setActionHandler('play', function () {
+        if (window._bibleRadio.paused || !window._bibleRadio.playing) bibleRadioToggle();
+      });
+      navigator.mediaSession.setActionHandler('pause', function () {
+        if (window._bibleRadio.playing && !window._bibleRadio.paused) bibleRadioPause();
+      });
+      navigator.mediaSession.setActionHandler('stop', function () {
+        bibleRadioStop(true);
+      });
+    } catch (e) {}
+  }
   function bibleRadioStartKeepAlive() {
     bibleRadioStopKeepAlive();
-    // أندرويد يوقف speechSynthesis إن لم يُستدعَ resume دوريًا
+    bibleRadioHidePlayerBar();
+    bibleRadioEnsureSilentAudio();
+    bibleRadioSetupMediaSession();
+    // منع توقف النظام لفترة قصيرة إن أمكن
+    try {
+      if (navigator.wakeLock && navigator.wakeLock.request) {
+        navigator.wakeLock.request('screen').then(function (lock) {
+          window._bibleRadio.wakeLock = lock;
+        }).catch(function () {});
+      }
+    } catch (e) {}
     window._bibleRadio.keepAlive = setInterval(function () {
       try {
         if (!window._bibleRadio.playing || window._bibleRadio.paused) return;
+        bibleRadioHidePlayerBar();
+        bibleRadioEnsureSilentAudio();
         if (window.speechSynthesis) {
           if (window.speechSynthesis.paused) window.speechSynthesis.resume();
-          // بعض الأجهزة تعلّق speaking=true بدون صوت
           if (!window.speechSynthesis.speaking && !window.speechSynthesis.pending) {
             bibleRadioSpeakNext();
           }
         }
       } catch (e) {}
-    }, 4000);
+    }, 3000);
   }
   function bibleRadioStopKeepAlive() {
     if (window._bibleRadio.keepAlive) {
       clearInterval(window._bibleRadio.keepAlive);
       window._bibleRadio.keepAlive = null;
     }
+    bibleRadioStopSilentAudio();
+    try {
+      if (window._bibleRadio.wakeLock) {
+        window._bibleRadio.wakeLock.release();
+        window._bibleRadio.wakeLock = null;
+      }
+    } catch (e) {}
+  }
+  // عند الرجوع للتطبيق — استكمال الراديو إن كان شغال
+  if (!window._bibleRadioVisibilityBound) {
+    window._bibleRadioVisibilityBound = true;
+    document.addEventListener('visibilitychange', function () {
+      try {
+        if (document.visibilityState === 'visible' && window._bibleRadio && window._bibleRadio.playing && !window._bibleRadio.paused) {
+          bibleRadioHidePlayerBar();
+          bibleRadioEnsureSilentAudio();
+          try { if (speechSynthesis.paused) speechSynthesis.resume(); } catch (e) {}
+          setTimeout(function () {
+            try {
+              if (window._bibleRadio.playing && !window._bibleRadio.paused &&
+                  speechSynthesis && !speechSynthesis.speaking && !speechSynthesis.pending) {
+                bibleRadioSpeakNext();
+              }
+            } catch (e2) {}
+          }, 300);
+        }
+      } catch (e) {}
+    });
   }
   function bibleRadioStop(full) {
     window._bibleRadio.token++;
@@ -4774,8 +4867,8 @@ try { localStorage.setItem('khalwati_lang', 'ar'); } catch (e) {}</script>
     return true;
   }
   function bibleRadioRawSpeak(text, onDone) {
-    // تحدث مباشرة قدر الإمكان مع الاحتفاظ بالمرجع (منع GC على كروم)
     try {
+      bibleRadioHidePlayerBar();
       if (!window.speechSynthesis) { if (onDone) onDone(); return; }
       var u = new SpeechSynthesisUtterance(String(text || ''));
       u.lang = 'ar-EG';

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-app-ver="567" lang="ar" dir="rtl">
+<html data-app-ver="569" lang="ar" dir="rtl">
 <head>
 <script>window.KH_NATIVE = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());</script>
   <meta charset="UTF-8">
@@ -1706,6 +1706,15 @@ html[data-kh-theme=dark] #prayerModal .modal-header{background:rgba(10,15,26,0.7
 html[data-kh-theme=dark] #prayerModal .modal-header *:not(button){color:#fff!important;}
 html[data-kh-theme=dark] #prayerModal.with-jesus-bg .prayer-text{background:rgba(10,15,26,0.58)!important;text-shadow:0 1px 3px #000;}
 </style>
+<style>
+/* شاشات القراءة: كحلي وكلام أبيض في الوضع الليلي */
+html[data-kh-theme=dark] .modal:not(#khx):not(.with-jesus-bg) .modal-content{background:#0a111f!important;background-image:none!important;background-blend-mode:normal!important;}
+html[data-kh-theme=dark] .modal:not(#khx):not(.with-jesus-bg) .modal-content :is(div,section,article,ol,ul,li,p,.card,.parchment-card,.modal-header){background-image:none!important;background-blend-mode:normal!important;}
+html[data-kh-theme=dark] .modal:not(#khx):not(.with-jesus-bg) .modal-content :is(div,section,article,ol,ul,li,p)::before,html[data-kh-theme=dark] .modal:not(#khx):not(.with-jesus-bg) .modal-content :is(div,section,article,ol,ul,li,p)::after{background-image:none!important;}
+html[data-kh-theme=dark] .modal:not(#khx):not(.with-jesus-bg) .modal-content :is(.modal-title,h1,h2,h3,h4,p,li,span,label,.bible-verse-text,.verse-line){color:#fff!important;-webkit-text-fill-color:#fff!important;}
+button[onclick="biblePauseSpeak()"]{display:none!important;}
+html[data-kh-theme=dark] .modal:not(#khx):not(.with-jesus-bg) .modal-content :is(.prayer-text,.modal-header){background:#0a111f!important;}
+</style>
 <script>
 /* مشغّل القراءة الصوتية: توقف ورجوع لأي نقطة */
 (function(){
@@ -1779,7 +1788,7 @@ html[data-kh-theme=dark] #prayerModal.with-jesus-bg .prayer-text{background:rgba
 })();
 </script>
 <script>
-window.KH_APP_VER = '567';
+window.KH_APP_VER = '569';
 /* وقت بنظام ١٢ ساعة (ص/م) بأرقام عربية: ١ ٢ ٣ ٤ ٥ ٦ ٧ ٨ ٩ ١٠ ١١ ١٢ */
 window.khFmtTime = function (v) {
   var m = String(v || '').match(/^(\d{1,2}):(\d{2})/);
@@ -28006,7 +28015,7 @@ function showVerseInApp(verse) {
   
   // ترقية هادئة للكاش دون ريستارت متكرر
   (function forceUpgradeCache() {
-   var APP_VER = '567';
+   var APP_VER = '569';
    var KEY = 'khalwati_force_v' + APP_VER;
    var RELOAD_KEY = 'khalwati_reloaded_v' + APP_VER;
    var htmlVer = (document.documentElement.getAttribute('data-app-ver') || '').trim();
@@ -28561,8 +28570,6 @@ function khApplyTheme() {
       + 'background-color:#070b12;'
       + 'background-image:url("' + KH_DOME_BG + '");'
       + 'background-repeat:no-repeat;background-position:center top;background-size:100% auto;background-attachment:fixed;}'
-      + 'body::after{content:"";position:fixed;left:0;right:0;top:0;height:min(36vh,300px);z-index:0;pointer-events:none;'
-      + 'background:linear-gradient(to bottom,rgba(7,11,18,0) 0%,rgba(7,11,18,0.15) 40%,rgba(7,11,18,0.55) 70%,rgba(7,11,18,0.92) 100%);}'
       + '.header .logo{display:none!important;visibility:hidden!important;height:0!important;margin:0!important;padding:0!important;overflow:hidden!important;}'
       + '#appVersionBadge{display:none!important;}'
       + '.container{background:transparent!important;position:relative;z-index:1;padding-top:0!important;}'

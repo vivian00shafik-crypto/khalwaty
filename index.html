@@ -1924,13 +1924,11 @@ html[data-kh-theme=dark] .verse-line.hl-pink span {
     bar=document.createElement('div'); bar.id='khPlayer'; bar.setAttribute('data-kh-keep','1'); bar.dir='rtl';
     bar.style.cssText='position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));max-width:464px;margin:auto;z-index:2147483000;background:#111a2b;color:#fff;border:1px solid #c7ad62;border-radius:14px;padding:8px 10px;font-size:13px;';
     var b='style="flex:1;padding:8px 0;background:#1d2940;color:#fff;border:1px solid #c7ad62;border-radius:8px;font:inherit"';
-    bar.innerHTML='<select aria-label="اختاري نقطة" style="width:100%;padding:6px;background:#0a111f;color:#fff;border:1px solid #5a5033;border-radius:8px;font:inherit"></select>'
-     +'<input type="range" aria-label="موضع القراءة" min="0" step="1" style="width:100%;margin:8px 0;accent-color:#c7ad62">'
+    bar.innerHTML='<input type="range" aria-label="موضع القراءة" min="0" step="1" style="width:100%;margin:8px 0;accent-color:#c7ad62">'
      +'<div style="display:flex;gap:6px"><button type="button" '+b+'>⏪ رجوع</button><button type="button" '+b+'></button><button type="button" '+b+'>تقديم ⏩</button><button type="button" '+b+'>⏹ إنهاء</button></div>';
     document.body.appendChild(bar);
     var bt=bar.querySelectorAll('button');
-    bt[0].onclick=function(){jump(pos-1);}; bt[1].onclick=toggle; bt[2].onclick=function(){jump(pos+1);}; bt[3].onclick=close;
-    bar.querySelector('select').onchange=function(){jump(+this.value);};
+    bt[0].onclick=function(){jump(pos-1);}; bt[1].onclick=function(){ if(list.length) toggle(); else window.khReadAll(0); }; bt[2].onclick=function(){jump(pos+1);}; bt[3].onclick=function(){ dismissed=sig(); close(); };
     bar.querySelector('input').onchange=function(){jump(+this.value);};
     bar.onclick=function(e){e.stopPropagation();};
   }
@@ -1939,21 +1937,57 @@ html[data-kh-theme=dark] .verse-line.hl-pink span {
     // إخفاء شريط النص أثناء راديو الكتاب
     if(window._bibleRadio && window._bibleRadio.playing){ bar.style.display='none'; return; }
     bar.style.display='block';
-    var s=bar.querySelector('select');
-    s.textContent='';
-    list.forEach(function(x,i){ var o=document.createElement('option'); o.value=i; o.textContent=(i+1)+'. '+x.text.slice(0,45); s.appendChild(o); });
-    s.value=pos;
-    s.style.display=document.querySelector('.verse-line')?'none':'';
+    var x=bar.querySelectorAll('button'); x[0].disabled=x[2].disabled=false; bar.querySelector('input').disabled=false;
     var r=bar.querySelector('input'); r.max=Math.max(0,list.length-1); r.value=pos;
     bar.querySelectorAll('button')[1].textContent=paused?'▶ متابعة':'⏸ توقف';
   }
+  /* v580: المستطيل يظهر في كل صفحة قراءة قبل التشغيل */
+  var dismissed='', padded=null;
+  function shown(e){ return !!(e && e.getClientRects().length && getComputedStyle(e).visibility!=='hidden'); }
+  function box(){
+    var found=null;
+    document.querySelectorAll('.modal').forEach(function(m){ if(shown(m)) found=m.querySelector('.prayer-text')||m; });
+    return found;
+  }
+  function texts(){
+    var c=box(); if(!c) return [];
+    var v=c.querySelectorAll('.verse-line');
+    var nodes=v.length?Array.prototype.slice.call(v):[c];
+    return nodes.map(function(n){
+      var k=n.cloneNode(true);
+      k.querySelectorAll('button,input,textarea,select,option,label,script,style,audio,video,svg,#bibleAudioBar,[style*="display:none"],[style*="display: none"]').forEach(function(e){e.remove();});
+      k.querySelectorAll('br,p,div,li,h1,h2,h3,h4,tr').forEach(function(e){e.appendChild(document.createTextNode('\n'));});
+      return k.textContent.replace(/[\uD800-\uDFFF\u2600-\u27BF\u23E9-\u23FA\uFE0F]/g,'').replace(/\n\s*\n+/g,'\n').trim();
+    }).filter(Boolean);
+  }
+  function sig(){ return texts().join(' ').slice(0,200); }
+  window.khReadAll=function(from){
+    var t=texts().slice(from||0); if(!t.length) return;
+    close(); dismissed='';
+    var rate=parseFloat(localStorage.getItem('khalwati_bible_rate')||'0.9')||0.9;
+    t.forEach(function(x){ var u=new SpeechSynthesisUtterance(x); u.lang='ar-EG'; u.rate=rate; ss.speak(u); });
+  };
+  function pad(el){ if(padded===el) return; if(padded) padded.style.paddingBottom=''; padded=el; if(el) el.style.paddingBottom='120px'; }
+  setInterval(function(){
+    var radio=window._bibleRadio && window._bibleRadio.playing;
+    var c=box();
+    if(list.length){ pad(c); return; }
+    var all=texts().join(' ');
+    var reading=!radio && all.length>=300 && all.slice(0,200)!==dismissed;
+    if(!reading){ if(bar) bar.style.display='none'; pad(null); return; }
+    if(!bar) build();
+    bar.style.display='block'; pad(c);
+    var x=bar.querySelectorAll('button'), r=bar.querySelector('input');
+    x[0].disabled=x[2].disabled=true; x[1].textContent='▶ تشغيل';
+    r.disabled=true; r.max=1; r.value=0;
+  },700);
   window.addEventListener('pagehide',close);
   window.khTtsClose=close;
   window.khTtsReady=true;
 })();
 </script>
 <script>
-window.KH_APP_VER = '579';
+window.KH_APP_VER = '580';
 
 /* تدوير/توسيع النص حسب عرض الشاشة — اختيار المستخدم v572 */
 window.khToggleLandscapeRead = function() {
@@ -6885,6 +6919,7 @@ function bibleSpeakText(text, onEnd) {
   }
 
   function bibleSpeakChapter() {
+   if (window.khReadAll) { window.khReadAll(0); return; }
    if (!window.speechSynthesis) {
     showToast('الجهاز لا يدعم القراءة الصوتية — فعّلي صوت عربي من إعدادات الموبايل');
     return;
@@ -6931,6 +6966,7 @@ function bibleSpeakText(text, onEnd) {
   }
 
   function bibleSpeakVerse(idx) {
+   if (window.khReadAll) { window.khReadAll(idx); return; }
    /* قراءة من آية معيّنة حتى نهاية الإصحاح — مع إمكانية الإيقاف والمتابعة من أي نقطة */
    if (!window.speechSynthesis) {
     if (typeof showToast === 'function') showToast('الجهاز لا يدعم القراءة الصوتية');

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-app-ver="566" lang="ar" dir="rtl">
+<html data-app-ver="567" lang="ar" dir="rtl">
 <head>
 <script>window.KH_NATIVE = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());</script>
   <meta charset="UTF-8">
@@ -1689,6 +1689,23 @@
 #goalsList .goal-time-input{width:100%!important;min-width:0!important;max-width:100%!important;box-sizing:border-box!important;padding:6px 2px!important;font-size:12px!important;}
 #goalsList .goal-time-input::-webkit-calendar-picker-indicator{width:14px!important;height:14px!important;margin:0 0 0 2px!important;padding:0!important;}
 </style>
+<style>
+.card:has(.service-row){padding-inline:16px!important;}
+.service-row{width:100%!important;max-width:300px!important;margin-inline:auto!important;}
+/* أزرار قراءة الإصحاح مصغرة */
+div:has(> button[onclick="biblePauseSpeak()"]){gap:6px!important;padding:8px!important;}
+div:has(> button[onclick="biblePauseSpeak()"]) > button{flex:1 1 0!important;min-width:0!important;min-height:0!important;padding:7px 4px!important;font-size:13px!important;margin:0!important;}
+div:has(> button[onclick="biblePauseSpeak()"]) :is(select,.bible-music-btn){min-height:0!important;padding:5px 10px!important;font-size:12px!important;margin:0!important;min-width:0!important;}
+div:has(> button[onclick="biblePauseSpeak()"]) div{gap:4px!important;margin-block:0!important;padding-block:2px!important;}
+div:has(> button[onclick="biblePauseSpeak()"]) label{font-size:11px!important;margin:0!important;}
+div:has(> button[onclick="biblePauseSpeak()"]) input[type=range]{height:16px!important;margin:0!important;}
+div:has(> button[onclick="biblePauseSpeak()"]) p{display:none!important;}
+/* صورة المسيح في صلاة يسوع وكيرياليسون بالوضع الليلي */
+html[data-kh-theme=dark] #prayerModal.with-jesus-bg .modal-content{background:linear-gradient(rgba(8,12,22,0.15),rgba(8,12,22,0.45)),url(jesus-prayer-bg.jpg) center top/cover no-repeat,url(jesus.jpg) center top/cover no-repeat #0a111f!important;background-blend-mode:normal!important;}
+html[data-kh-theme=dark] #prayerModal .modal-header{background:rgba(10,15,26,0.70)!important;}
+html[data-kh-theme=dark] #prayerModal .modal-header *:not(button){color:#fff!important;}
+html[data-kh-theme=dark] #prayerModal.with-jesus-bg .prayer-text{background:rgba(10,15,26,0.58)!important;text-shadow:0 1px 3px #000;}
+</style>
 <script>
 /* مشغّل القراءة الصوتية: توقف ورجوع لأي نقطة */
 (function(){
@@ -1762,7 +1779,7 @@
 })();
 </script>
 <script>
-window.KH_APP_VER = '566';
+window.KH_APP_VER = '567';
 /* وقت بنظام ١٢ ساعة (ص/م) بأرقام عربية: ١ ٢ ٣ ٤ ٥ ٦ ٧ ٨ ٩ ١٠ ١١ ١٢ */
 window.khFmtTime = function (v) {
   var m = String(v || '').match(/^(\d{1,2}):(\d{2})/);
@@ -27989,7 +28006,7 @@ function showVerseInApp(verse) {
   
   // ترقية هادئة للكاش دون ريستارت متكرر
   (function forceUpgradeCache() {
-   var APP_VER = '566';
+   var APP_VER = '567';
    var KEY = 'khalwati_force_v' + APP_VER;
    var RELOAD_KEY = 'khalwati_reloaded_v' + APP_VER;
    var htmlVer = (document.documentElement.getAttribute('data-app-ver') || '').trim();
@@ -28633,7 +28650,7 @@ function khNightStart() {
       if (d === 'inline' || d === 'none' || d === 'contents' || d === 'table-cell' || d === 'table-row') return false;
       return parseFloat(cs.paddingTop) >= 8 && parseFloat(cs.paddingLeft) >= 8;
     }
-    if (el.matches('.card,.parchment-card')) {
+    if (el.matches('.card,.parchment-card,#prayerModal .modal-content,#prayerModal .modal-header,#prayerModal .prayer-text')) {
     } else if (isRoot) {
       put(el, 'background-color', el === document.body ? 'transparent' : APP_BG);
       if (hasUrl) put(el, 'background-image', 'none');

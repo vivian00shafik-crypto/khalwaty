@@ -1961,6 +1961,12 @@ html[data-kh-theme=dark] .verse-line.hl-pink span {
     }).filter(Boolean);
   }
   function sig(){ return texts().join(' ').slice(0,200); }
+  /* v581: زرار التدوير في كل صفحة قراءة */
+  function rot(c){
+    if(!c || c.querySelector('.kh-rotate-toggle')) return;
+    var on=false; try{ on=localStorage.getItem('khalwati_landscape_read')==='1'; }catch(e){}
+    c.insertAdjacentHTML('afterbegin','<button type="button" class="kh-rotate-toggle no-print" onclick="khToggleLandscapeRead()">'+(on?'📱 عرض عادي':'🔄 عرض الشاشة / تدوير')+'</button>');
+  }
   window.khReadAll=function(from){
     var t=texts().slice(from||0); if(!t.length) return;
     close(); dismissed='';
@@ -1971,12 +1977,12 @@ html[data-kh-theme=dark] .verse-line.hl-pink span {
   setInterval(function(){
     var radio=window._bibleRadio && window._bibleRadio.playing;
     var c=box();
-    if(list.length){ pad(c); return; }
+    if(list.length){ pad(c); rot(c); return; }
     var all=texts().join(' ');
     var reading=!radio && all.length>=300 && all.slice(0,200)!==dismissed;
     if(!reading){ if(bar) bar.style.display='none'; pad(null); return; }
     if(!bar) build();
-    bar.style.display='block'; pad(c);
+    bar.style.display='block'; pad(c); rot(c);
     var x=bar.querySelectorAll('button'), r=bar.querySelector('input');
     x[0].disabled=x[2].disabled=true; x[1].textContent='▶ تشغيل';
     r.disabled=true; r.max=1; r.value=0;
@@ -1987,7 +1993,7 @@ html[data-kh-theme=dark] .verse-line.hl-pink span {
 })();
 </script>
 <script>
-window.KH_APP_VER = '580';
+window.KH_APP_VER = '581';
 
 /* تدوير/توسيع النص حسب عرض الشاشة — اختيار المستخدم v572 */
 window.khToggleLandscapeRead = function() {

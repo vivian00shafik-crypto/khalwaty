@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-app-ver="573" lang="ar" dir="rtl">
+<html data-app-ver="574" lang="ar" dir="rtl">
 <head>
 <script>window.KH_NATIVE = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());</script>
   <meta charset="UTF-8">
@@ -1924,7 +1924,7 @@ html:not([data-kh-theme="dark"]) #goalsList{padding-inline:24px!important;box-si
 })();
 </script>
 <script>
-window.KH_APP_VER = '573';
+window.KH_APP_VER = '574';
 
 /* تدوير/توسيع النص حسب عرض الشاشة — اختيار المستخدم v572 */
 window.khToggleLandscapeRead = function() {
@@ -6961,37 +6961,7 @@ function applyWheelLanguage() {
      }
      w.document.write('<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>' +
       title.replace(/</g,'') + '</title><style>body{font-family:Tahoma,Arial,sans-serif;padding:24px;line-height:1.9;}</style></head><body>' +
-      body + '<script>setTimeout(function(){window.print();},600);<\/script>
-<script>
-(function(){
-  function khApplyDarkInnerBg(){
-    try {
-      if ((document.documentElement.getAttribute('data-kh-theme')||'') !== 'dark') return;
-      var mc = document.querySelector('#prayerModal .modal-content');
-      if (!mc) return;
-      mc.style.setProperty('background-image', "url('kh-dark-inner-bg.jpg')", 'important');
-      mc.style.setProperty('background-size', '100% 100%', 'important');
-      mc.style.setProperty('background-position', 'center center', 'important');
-      mc.style.setProperty('background-repeat', 'no-repeat', 'important');
-      mc.style.setProperty('background-color', '#0a111f', 'important');
-      var pt = document.querySelector('#prayerModal .prayer-text, #prayerModal #prayerContent');
-      if (pt) {
-        pt.style.setProperty('background', 'transparent', 'important');
-        pt.style.setProperty('background-image', 'none', 'important');
-      }
-    } catch(e){}
-  }
-  document.addEventListener('DOMContentLoaded', function(){
-    khApplyDarkInnerBg();
-    setInterval(khApplyDarkInnerBg, 2000);
-  });
-  var obs = new MutationObserver(function(){ khApplyDarkInnerBg(); });
-  if (document.documentElement) obs.observe(document.documentElement, {attributes:true, attributeFilter:['data-kh-theme']});
-  window.khApplyDarkInnerBg = khApplyDarkInnerBg;
-})();
-</script>
-
-</body></html>');
+      body + '<script>setTimeout(function(){window.print();},600);<\/script></body></html>');
      w.document.close();
     }
    } catch (e) {
@@ -29005,6 +28975,36 @@ function khSetBright(v) { try { localStorage.setItem('khalwati_bright', String(v
 khApplyTheme();
 if (khThemeMode() === 'dark') khNightStart();
 setInterval(function () { try { if ((localStorage.getItem('khalwati_theme') || 'day') === 'auto') khApplyTheme(); } catch (e) {} }, 60000);
+</script>
+
+<script>
+(function(){
+  function khApplyDarkInnerBg(){
+    try {
+      if ((document.documentElement.getAttribute('data-kh-theme')||'') !== 'dark') return;
+      var modal = document.getElementById('prayerModal');
+      if (!modal || !modal.classList.contains('active')) return;
+      var mc = modal.querySelector('.modal-content');
+      if (!mc) return;
+      mc.style.setProperty('background-image', "url('kh-dark-inner-bg.jpg')", 'important');
+      mc.style.setProperty('background-size', '100% 100%', 'important');
+      mc.style.setProperty('background-position', 'center center', 'important');
+      mc.style.setProperty('background-repeat', 'no-repeat', 'important');
+      mc.style.setProperty('background-color', '#0a111f', 'important');
+      var pt = document.getElementById('prayerContent');
+      if (pt) {
+        pt.style.setProperty('background', 'transparent', 'important');
+        pt.style.setProperty('background-image', 'none', 'important');
+      }
+    } catch(e){}
+  }
+  window.khApplyDarkInnerBg = khApplyDarkInnerBg;
+  document.addEventListener('DOMContentLoaded', khApplyDarkInnerBg);
+  // only when theme or modal changes — no aggressive interval
+  try {
+    new MutationObserver(khApplyDarkInnerBg).observe(document.documentElement, {attributes:true, attributeFilter:['data-kh-theme']});
+  } catch(e){}
+})();
 </script>
 </body>
 </html>

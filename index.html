@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-app-ver="582" lang="ar" dir="rtl">
+<html data-app-ver="584" lang="ar" dir="rtl">
 <head>
 <script>window.KH_NATIVE = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());</script>
   <meta charset="UTF-8">
@@ -1822,6 +1822,12 @@ html[data-kh-theme=dark] .verse-line.hl-pink span {
   color: #111 !important;
   -webkit-text-fill-color: #111 !important;
 }
+/* v583: لف فعلي لصفحة القراءة والمستطيل حتى لو الشاشة مقفولة على الطول */
+@media screen and (orientation:portrait){
+body.kh-force-landscape #prayerModal{top:0!important;left:100vw!important;right:auto!important;bottom:auto!important;width:100vh!important;width:100dvh!important;height:100vw!important;transform-origin:top left;transform:rotate(90deg);}
+body.kh-force-landscape #prayerModal .modal-content{width:96%!important;max-width:96%!important;max-height:94vw!important;overflow-y:auto!important;}
+body.kh-force-landscape #khPlayer{top:0!important;left:0!important;right:auto!important;bottom:auto!important;width:100vh!important;width:100dvh!important;max-width:none!important;margin:0!important;box-sizing:border-box;transform-origin:top left;transform:rotate(90deg) translateY(-100%);}
+}
 .verse-line.kh-reading{background:rgba(199,173,98,0.32)!important;border-radius:10px;box-shadow:0 0 0 2px #c7ad62!important;}</style>
 <script>
 /* مشغّل القراءة الصوتية: توقف ورجوع لأي نقطة — إصلاح الموبايل v572 */
@@ -1957,6 +1963,7 @@ html[data-kh-theme=dark] .verse-line.hl-pink span {
       var k=n.cloneNode(true);
       k.querySelectorAll('button,input,textarea,select,option,label,script,style,audio,video,svg,#bibleAudioBar,[style*="display:none"],[style*="display: none"]').forEach(function(e){e.remove();});
       k.querySelectorAll('br,p,div,li,h1,h2,h3,h4,tr').forEach(function(e){e.appendChild(document.createTextNode('\n'));});
+      if(v.length) k.querySelectorAll('span').forEach(function(e){ if(/^\s*[0-9٠-٩]+\s*$/.test(e.textContent)) e.remove(); });
       return k.textContent.replace(/[\uD800-\uDFFF\u2600-\u27BF\u23E9-\u23FA\uFE0F]/g,'').replace(/\n\s*\n+/g,'\n').trim();
     }).filter(Boolean);
   }
@@ -1970,6 +1977,8 @@ html[data-kh-theme=dark] .verse-line.hl-pink span {
   window.khReadAll=function(from){
     var t=texts().slice(from||0); if(!t.length) return;
     close(); dismissed='';
+    var f=!from && box().querySelector('.verse-line[data-ref]');
+    if(f){ var m=/^(.*?)\s*(\d+):\d+$/.exec(f.getAttribute('data-ref')||''); if(m) t.unshift(m[1].indexOf('المزمور')===0 ? m[1]+' '+m[2] : m[1]+'، الإصحاح '+m[2]); }
     var rate=parseFloat(localStorage.getItem('khalwati_bible_rate')||'0.9')||0.9;
     t.forEach(function(x){ var u=new SpeechSynthesisUtterance(x); u.lang='ar-EG'; u.rate=rate; ss.speak(u); });
   };
@@ -1979,7 +1988,7 @@ html[data-kh-theme=dark] .verse-line.hl-pink span {
     var c=box();
     if(list.length){ pad(c); rot(c); return; }
     var all=texts().join(' ');
-    var reading=!radio && all.length>=300 && all.slice(0,200)!==dismissed;
+    var reading=!radio && (all.length>=150 || !!(c && c.querySelector('.verse-line'))) && all.slice(0,200)!==dismissed;
     if(!reading){ if(bar) bar.style.display='none'; pad(null); return; }
     if(!bar) build();
     bar.style.display='block'; pad(c); rot(c);
@@ -1993,7 +2002,7 @@ html[data-kh-theme=dark] .verse-line.hl-pink span {
 })();
 </script>
 <script>
-window.KH_APP_VER = '582';
+window.KH_APP_VER = '584';
 
 /* تدوير/توسيع النص حسب عرض الشاشة — اختيار المستخدم v572 */
 window.khToggleLandscapeRead = function() {
@@ -28944,7 +28953,7 @@ function showVerseInApp(verse) {
   
   // ترقية هادئة للكاش دون ريستارت متكرر
   (function forceUpgradeCache() {
-   var APP_VER = '582';
+   var APP_VER = '584';
    var KEY = 'khalwati_force_v' + APP_VER;
    var RELOAD_KEY = 'khalwati_reloaded_v' + APP_VER;
    var htmlVer = (document.documentElement.getAttribute('data-app-ver') || '').trim();

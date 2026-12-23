@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-app-ver="570" lang="ar" dir="rtl">
+<html data-app-ver="571" lang="ar" dir="rtl">
 <head>
 <script>window.KH_NATIVE = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());</script>
   <meta charset="UTF-8">
@@ -1720,6 +1720,7 @@ html[data-kh-theme=dark] .modal:not(#khx):not(.with-jesus-bg) .modal-content :is
 html:not([data-kh-theme="dark"]) #goalsList{padding-inline:24px!important;box-sizing:border-box!important;}
 #goalsList .goal-item > .goal-text-input{flex:1 1 0!important;min-width:0!important;width:auto!important;}
 </style>
+<style>.verse-line.kh-reading{background:rgba(199,173,98,0.32)!important;border-radius:10px;box-shadow:0 0 0 2px #c7ad62!important;}</style>
 <script>
 /* مشغّل القراءة الصوتية: توقف ورجوع لأي نقطة */
 (function(){
@@ -1737,13 +1738,25 @@ html:not([data-kh-theme="dark"]) #goalsList{padding-inline:24px!important;box-si
     out.forEach(function(x){ while(x.length>220){ var k=x.lastIndexOf(' ',200); if(k<60)k=200; res.push(x.slice(0,k)); x=x.slice(k).trim(); } if(x) res.push(x); });
     return res;
   }
+  function norm(t){ return String(t||'').replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g,'').replace(/ٱ/g,'ا').replace(/[^\u0621-\u064A]/g,''); }
+  function unmark(){ document.querySelectorAll('.verse-line.kh-reading').forEach(function(e){e.classList.remove('kh-reading');}); }
+  // تظليل الآية المقروءة وتحريك الصفحة معها
+  function follow(text){
+    var key=norm(text).slice(0,80), v=document.querySelectorAll('.verse-line');
+    if(key.length<4) return;
+    for(var i=0;i<v.length;i++){
+      if(norm(v[i].textContent).indexOf(key)<0) continue;
+      if(!v[i].classList.contains('kh-reading')){ unmark(); v[i].classList.add('kh-reading'); v[i].scrollIntoView({behavior:'smooth',block:'center'}); }
+      return;
+    }
+  }
   function play(){
     var seg=list[pos]; if(!seg) return;
     var my=++token, src=seg.src; on=true; paused=false;
     var u=new SpeechSynthesisUtterance(seg.text);
     u.lang=src.lang||'ar-EG'; u.rate=src.rate||0.9; u.pitch=src.pitch||1; if(src.voice) u.voice=src.voice;
     u.onend=u.onerror=function(){ if(my===token) next(); };
-    keep=u; say(u); draw();
+    keep=u; say(u); draw(); follow(seg.text);
   }
   function next(){
     var seg=list[pos];
@@ -1754,7 +1767,7 @@ html:not([data-kh-theme="dark"]) #goalsList{padding-inline:24px!important;box-si
   function done(seg){ if(seg.last && !seg.fired){ seg.fired=true; if(seg.src.onend) seg.src.onend({}); } }
   function jump(i){ if(!list.length) return; if(i>=list.length){ token++; halt(); next(); return; } pos=Math.max(0,i); token++; halt(); play(); }
   function toggle(){ if(!list.length) return; if(paused) play(); else { paused=true; token++; halt(); draw(); } }
-  function close(){ token++; list=[]; pos=0; on=false; paused=false; halt(); if(bar) bar.style.display='none'; }
+  function close(){ token++; list=[]; pos=0; on=false; paused=false; halt(); unmark(); if(bar) bar.style.display='none'; }
   ss.speak=function(u){
     var parts=split(u.text); if(!parts.length){ if(u.onend) u.onend({}); return; }
     var start=list.length;
@@ -1786,6 +1799,7 @@ html:not([data-kh-theme="dark"]) #goalsList{padding-inline:24px!important;box-si
     s.textContent='';
     list.forEach(function(x,i){ var o=document.createElement('option'); o.value=i; o.textContent=(i+1)+'. '+x.text.slice(0,45); s.appendChild(o); });
     s.value=pos;
+    s.style.display=document.querySelector('.verse-line')?'none':'';
     var r=bar.querySelector('input'); r.max=list.length-1; r.value=pos;
     bar.querySelectorAll('button')[1].textContent=paused?'▶ متابعة':'⏸ توقف';
   }
@@ -1793,7 +1807,7 @@ html:not([data-kh-theme="dark"]) #goalsList{padding-inline:24px!important;box-si
 })();
 </script>
 <script>
-window.KH_APP_VER = '570';
+window.KH_APP_VER = '571';
 /* وقت بنظام ١٢ ساعة (ص/م) بأرقام عربية: ١ ٢ ٣ ٤ ٥ ٦ ٧ ٨ ٩ ١٠ ١١ ١٢ */
 window.khFmtTime = function (v) {
   var m = String(v || '').match(/^(\d{1,2}):(\d{2})/);
@@ -28020,7 +28034,7 @@ function showVerseInApp(verse) {
   
   // ترقية هادئة للكاش دون ريستارت متكرر
   (function forceUpgradeCache() {
-   var APP_VER = '570';
+   var APP_VER = '571';
    var KEY = 'khalwati_force_v' + APP_VER;
    var RELOAD_KEY = 'khalwati_reloaded_v' + APP_VER;
    var htmlVer = (document.documentElement.getAttribute('data-app-ver') || '').trim();

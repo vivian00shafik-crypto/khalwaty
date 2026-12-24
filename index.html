@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-app-ver="588" lang="ar" dir="rtl">
+<html data-app-ver="589" lang="ar" dir="rtl">
 <head>
 <script>window.KH_NATIVE = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());</script>
   <meta charset="UTF-8">
@@ -1994,7 +1994,9 @@ body.kh-force-landscape #khPlayer{top:0!important;left:0!important;right:auto!im
     var c=box();
     if(list.length){ pad(c); rot(c); return; }
     var all=texts().join(' ');
-    var reading=!radio && (all.length>=150 || !!(c && c.querySelector('.verse-line'))) && all.slice(0,200)!==dismissed;
+    var tl=c && c.closest('.modal') && c.closest('.modal').querySelector('.modal-title');
+    var settings=!!(tl && tl.textContent.indexOf('إعدادات')>=0);
+    var reading=!radio && !settings && (all.length>=150 || !!(c && c.querySelector('.verse-line'))) && all.slice(0,200)!==dismissed;
     if(!reading){ if(bar) bar.style.display='none'; pad(null); return; }
     if(!bar) build();
     bar.style.display='block'; pad(c); rot(c);
@@ -2008,7 +2010,7 @@ body.kh-force-landscape #khPlayer{top:0!important;left:0!important;right:auto!im
 })();
 </script>
 <script>
-window.KH_APP_VER = '588';
+window.KH_APP_VER = '589';
 
 /* تدوير/توسيع النص حسب عرض الشاشة — اختيار المستخدم v572 */
 window.khToggleLandscapeRead = function() {
@@ -15656,7 +15658,7 @@ function updateSelectedSinsCount() {
     var msgMins = (typeof timeToMinutes === 'function') ? timeToMinutes(msgTime) : -1;
     var jKey = 'khalwati_msg_notified_' + day;
     var jDay = 'khalwati_jesus_day_' + day;
-    if (msgMins >= 0 && mins >= msgMins && localStorage.getItem(jKey) !== '1' && localStorage.getItem(jDay) !== '1') {
+    if (msgMins >= 0 && mins >= msgMins && localStorage.getItem('khalwati_jesus_played_' + day) !== '1') {
      var verse = (typeof getDailyVerse === 'function') ? getDailyVerse() : { theme: '', text: '' };
      // فات الميعاد: يُسلَّم بصوت البابا شنودة (المسجّل مع صوت يسوع)
      queue.push({
@@ -15683,7 +15685,7 @@ function updateSelectedSinsCount() {
     window._missedNotifTimer = null;
    }
    // أول عنصر بعد دقيقة من نهاية الترنيمة
-   var delay = 1 * 60 * 1000;
+   var delay = 30 * 1000;
    if (window._contentAudioPage || window._bibleMusicPlaying) {
     // أجّل لو جوه محتوى صوتي
     window._missedNotifTimer = setTimeout(function() {
@@ -15692,7 +15694,7 @@ function updateSelectedSinsCount() {
     return;
    }
    if (typeof showToast === 'function' && window._missedNotifQueue && window._missedNotifQueue.length) {
-    showToast('في إشعارات فائتة — هتوصل بعد دقيقة…');
+    showToast('في إشعارات فائتة — هتوصل بعد ٣٠ ثانية…');
    }
    window._missedNotifTimer = setTimeout(function() {
     processNextMissedNotification();
@@ -16421,6 +16423,10 @@ if (window.AudioContext || window.webkitAudioContext) {
      }).catch(function (err) {
       clearPlaying();
       console.log('shenouda play blocked', err);
+          if (!window._khVoiceOnTap) {
+            window._khVoiceOnTap = true;
+            document.addEventListener('click', function () { window._khVoiceOnTap = false; playShenoudaVoiceFallback('', true); }, { once: true, capture: true });
+          }
       if (typeof showToast === 'function') {
        showToast('اضغطي «تشغيل صوت يسوع» للسماح بالصوت');
       }
@@ -28962,7 +28968,7 @@ function showVerseInApp(verse) {
   
   // ترقية هادئة للكاش دون ريستارت متكرر
   (function forceUpgradeCache() {
-   var APP_VER = '588';
+   var APP_VER = '589';
    var KEY = 'khalwati_force_v' + APP_VER;
    var RELOAD_KEY = 'khalwati_reloaded_v' + APP_VER;
    var htmlVer = (document.documentElement.getAttribute('data-app-ver') || '').trim();
@@ -29710,7 +29716,7 @@ setInterval(function () { try { if ((localStorage.getItem('khalwati_theme') || '
 })();
 </script>
 <script>
-/* v588: صوت يسوع بعد ترنيمة البداية بدقيقة، ومفيش تداخل بينهم */
+/* v589: صوت يسوع بعد ترنيمة البداية بـ30 ثانية، ومفيش تداخل بينهم */
 (function(){
   var stopped=0, timer=null, pending=null, born=Date.now();
   var hymn=document.getElementById('hymnAudio'); if(!hymn) return;
@@ -29718,8 +29724,8 @@ setInterval(function () { try { if ((localStorage.getItem('khalwati_theme') || '
   function mark(){ stopped=Date.now(); }
   hymn.addEventListener('ended',mark); hymn.addEventListener('pause',mark);
   function left(){
-    if(on(hymn)) return 60000;
-    if(stopped) return Math.max(0, stopped+60000-Date.now());
+    if(on(hymn)) return 30000;
+    if(stopped) return Math.max(0, stopped+30000-Date.now());
     var done=false, muted=false;
     try{ done=sessionStorage.getItem('khalwati_hymn_session_done')==='1'; }catch(e){}
     try{ muted=typeof isMuted==='function' && isMuted(); }catch(e){}

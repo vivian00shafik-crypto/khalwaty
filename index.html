@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-app-ver="586" lang="ar" dir="rtl">
+<html data-app-ver="587" lang="ar" dir="rtl">
 <head>
 <script>window.KH_NATIVE = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());</script>
   <meta charset="UTF-8">
@@ -1746,7 +1746,6 @@ html[data-kh-theme=dark] #prayerModal.with-jesus-bg .prayer-text {
   text-align-last: right !important;
 }
 .modal .modal-content :is([style*="text-align:center"],[style*="text-align: center"],button,button *){ text-align-last: auto !important; }
-.modal .modal-content :is(.prayer-text,p,li,div,blockquote):is(.prayer-text,[style*="pre-wrap"]), .modal .prayer-text [style*="pre-wrap"]{ white-space: pre-line !important; }
 /* تنسيق سطور موحّد */
 .agpeya-prayer p, #prayerContent p, .prayer-text p {
   line-height: 1.95 !important;
@@ -2009,7 +2008,7 @@ body.kh-force-landscape #khPlayer{top:0!important;left:0!important;right:auto!im
 })();
 </script>
 <script>
-window.KH_APP_VER = '586';
+window.KH_APP_VER = '587';
 
 /* تدوير/توسيع النص حسب عرض الشاشة — اختيار المستخدم v572 */
 window.khToggleLandscapeRead = function() {
@@ -28961,7 +28960,7 @@ function showVerseInApp(verse) {
   
   // ترقية هادئة للكاش دون ريستارت متكرر
   (function forceUpgradeCache() {
-   var APP_VER = '586';
+   var APP_VER = '587';
    var KEY = 'khalwati_force_v' + APP_VER;
    var RELOAD_KEY = 'khalwati_reloaded_v' + APP_VER;
    var htmlVer = (document.documentElement.getAttribute('data-app-ver') || '').trim();

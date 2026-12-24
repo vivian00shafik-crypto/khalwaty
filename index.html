@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-app-ver="587" lang="ar" dir="rtl">
+<html data-app-ver="588" lang="ar" dir="rtl">
 <head>
 <script>window.KH_NATIVE = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());</script>
   <meta charset="UTF-8">
@@ -2008,7 +2008,7 @@ body.kh-force-landscape #khPlayer{top:0!important;left:0!important;right:auto!im
 })();
 </script>
 <script>
-window.KH_APP_VER = '587';
+window.KH_APP_VER = '588';
 
 /* تدوير/توسيع النص حسب عرض الشاشة — اختيار المستخدم v572 */
 window.khToggleLandscapeRead = function() {
@@ -16439,6 +16439,7 @@ if (window.AudioContext || window.webkitAudioContext) {
   }
 
   function tryDeliverJesusNow(reason) {
+  if (reason !== 'test' && !window._forceJesusTest && window.khJesusWait && window.khJesusWait(function(){ tryDeliverJesusNow(reason); })) return false;
    try {
     var dayKey = (typeof getDateKey === 'function') ? getDateKey(new Date()) : '';
     if (!dayKey) return false;
@@ -16506,6 +16507,7 @@ if (window.AudioContext || window.webkitAudioContext) {
   }
 
   function deliverJesusVoiceVerse() {
+  if (!window._forceJesusTest && window.khJesusWait && window.khJesusWait(deliverJesusVoiceVerse)) return;
    try {
     var forced = !!window._forceJesusTest;
     // أوقف الترنيمة والموسيقى فورًا
@@ -28960,7 +28962,7 @@ function showVerseInApp(verse) {
   
   // ترقية هادئة للكاش دون ريستارت متكرر
   (function forceUpgradeCache() {
-   var APP_VER = '587';
+   var APP_VER = '588';
    var KEY = 'khalwati_force_v' + APP_VER;
    var RELOAD_KEY = 'khalwati_reloaded_v' + APP_VER;
    var htmlVer = (document.documentElement.getAttribute('data-app-ver') || '').trim();
@@ -29705,6 +29707,34 @@ setInterval(function () { try { if ((localStorage.getItem('khalwati_theme') || '
   try {
     new MutationObserver(khApplyDarkInnerBg).observe(document.documentElement, {attributes:true, attributeFilter:['data-kh-theme']});
   } catch(e){}
+})();
+</script>
+<script>
+/* v588: صوت يسوع بعد ترنيمة البداية بدقيقة، ومفيش تداخل بينهم */
+(function(){
+  var stopped=0, timer=null, pending=null, born=Date.now();
+  var hymn=document.getElementById('hymnAudio'); if(!hymn) return;
+  function on(a){ return !!(a && !a.paused && !a.ended); }
+  function mark(){ stopped=Date.now(); }
+  hymn.addEventListener('ended',mark); hymn.addEventListener('pause',mark);
+  function left(){
+    if(on(hymn)) return 60000;
+    if(stopped) return Math.max(0, stopped+60000-Date.now());
+    var done=false, muted=false;
+    try{ done=sessionStorage.getItem('khalwati_hymn_session_done')==='1'; }catch(e){}
+    try{ muted=typeof isMuted==='function' && isMuted(); }catch(e){}
+    return (!done && !muted) ? Math.max(0, born+15000-Date.now()) : 0;
+  }
+  window.khJesusWait=function(fn){
+    var ms=left(); if(!ms) return false;
+    pending=fn;
+    if(!timer) timer=setTimeout(function(){ timer=null; var f=pending; pending=null; if(f) f(); }, Math.min(ms,5000));
+    return true;
+  };
+  /* لو صوت يسوع شغّال، الترنيمة متبدأش */
+  hymn.addEventListener('play',function(){
+    if(on(document.getElementById('sawtRabina')) || on(document.getElementById('shenoudaVoiceAudio'))){ hymn.pause(); }
+  });
 })();
 </script>
 </body>

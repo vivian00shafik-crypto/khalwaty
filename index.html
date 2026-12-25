@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-app-ver="589" lang="ar" dir="rtl">
+<html data-app-ver="590" lang="ar" dir="rtl">
 <head>
 <script>window.KH_NATIVE = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());</script>
   <meta charset="UTF-8">
@@ -1741,7 +1741,7 @@ html[data-kh-theme=dark] #prayerModal.with-jesus-bg .prayer-text {
   text-shadow: 0 1px 2px #000;
 }
 /* v586: كل نصوص القراءة سطورها قد بعض زي الأجبية */
-.modal .modal-content :is(p,li,div,blockquote):not(.text-center):not([style*="text-align:center"]):not([style*="text-align: center"]):not(button *){
+.modal .modal-content :is(p,li,div,blockquote):not(#verseDesignPreview):not(#verseDesignPreview *):not(.text-center):not([style*="text-align:center"]):not([style*="text-align: center"]):not(button *){
   text-align: justify !important;
   text-align-last: right !important;
 }
@@ -1791,8 +1791,8 @@ html[data-kh-theme=dark] #prayerModal.with-jesus-bg .prayer-text{background:rgba
 /* شاشات القراءة: كحلي وكلام أبيض في الوضع الليلي */
 /* dark modal-content bg handled by kh-dark-inner-bg on #prayerModal */
 html[data-kh-theme=dark] .modal:not(#khx):not(.with-jesus-bg):not(#prayerModal) .modal-content{background:#0a111f!important;background-image:none!important;background-blend-mode:normal!important;}
-html[data-kh-theme=dark] .modal:not(#khx):not(.with-jesus-bg) .modal-content :is(div,section,article,ol,ul,li,p,.card,.parchment-card,.modal-header){background-image:none!important;background-blend-mode:normal!important;}
-html[data-kh-theme=dark] .modal:not(#khx):not(.with-jesus-bg) .modal-content :is(div,section,article,ol,ul,li,p)::before,html[data-kh-theme=dark] .modal:not(#khx):not(.with-jesus-bg) .modal-content :is(div,section,article,ol,ul,li,p)::after{background-image:none!important;}
+html[data-kh-theme=dark] .modal:not(#khx):not(.with-jesus-bg) .modal-content :is(div,section,article,ol,ul,li,p,.card,.parchment-card,.modal-header):not(#verseDesignPreview):not(#verseDesignPreview *){background-image:none!important;background-blend-mode:normal!important;}
+html[data-kh-theme=dark] .modal:not(#khx):not(.with-jesus-bg) .modal-content :is(div,section,article,ol,ul,li,p):not(#verseDesignPreview):not(#verseDesignPreview *)::before,html[data-kh-theme=dark] .modal:not(#khx):not(.with-jesus-bg) .modal-content :is(div,section,article,ol,ul,li,p):not(#verseDesignPreview):not(#verseDesignPreview *)::after{background-image:none!important;}
 html[data-kh-theme=dark] .modal:not(#khx):not(.with-jesus-bg) .modal-content :is(.modal-title,h1,h2,h3,h4,p,li,span,label,.bible-verse-text,.verse-line){color:#fff!important;-webkit-text-fill-color:#fff!important;}
 button[onclick="biblePauseSpeak()"]{display:none!important;}
 /* neutralized: prayer-text solid bg conflict */
@@ -1865,6 +1865,14 @@ body.kh-force-landscape #khPlayer{top:0!important;left:0!important;right:auto!im
       return voices.find(function(x){ return x.lang && /ar/i.test(x.lang); })||null;
     } catch(e){ return null; }
   }
+  function clean(t){
+    return String(t||'')
+      .replace(/[\u2022\u25AA\u25A0\u25CF\u25E6*«»"“”]/g,' ')
+      .replace(/[(\[]\s*[0-9\u0660-\u0669]+\s*[)\]]/g,' ')
+      .replace(/(^|\n)\s*[0-9\u0660-\u0669]+\s*[-.)\u2013:]+\s*/g,'$1')
+      .replace(/\.+(?![0-9\u0660-\u0669])|\u06D4|\u2026/g,' ')
+      .replace(/\s{2,}/g,' ').trim();
+  }
   function split(t){
     var out=[], cur='';
     String(t||'').split(/([.!?؟؛:،\n]+)/).forEach(function(p,i){
@@ -1892,7 +1900,8 @@ body.kh-force-landscape #khPlayer{top:0!important;left:0!important;right:auto!im
     var my=++token, src=seg.src; on=true; paused=false;
     function doSpeak(){
       if(my!==token) return;
-      var u=new SpeechSynthesisUtterance(seg.text);
+      var said=clean(seg.text); if(!said){ setTimeout(function(){ if(my===token) next(); },0); return; }
+      var u=new SpeechSynthesisUtterance(said);
       u.lang=(src&&src.lang)||'ar-EG';
       u.rate=(src&&src.rate)||0.9;
       u.pitch=(src&&src.pitch)||1;
@@ -1971,12 +1980,15 @@ body.kh-force-landscape #khPlayer{top:0!important;left:0!important;right:auto!im
       k.querySelectorAll('br,p,div,li,h1,h2,h3,h4,tr').forEach(function(e){e.appendChild(document.createTextNode('\n'));});
       if(v.length) k.querySelectorAll('span').forEach(function(e){ if(/^\s*[0-9٠-٩]+\s*$/.test(e.textContent)) e.remove(); });
       return k.textContent.replace(/[\uD800-\uDFFF\u2600-\u27BF\u23E9-\u23FA\uFE0F]/g,'').replace(/\n\s*\n+/g,'\n').trim();
-    }).filter(Boolean);
+    }).map(noHints).filter(Boolean);
   }
+  function noHints(t){ return t.split('\n').filter(function(l){ return !/^\s*(اضغط|اضغطي|اسحب|اسحبي|دوس|دوسي|المحدد|اختار|اختاري|لكي )/.test(l); }).join('\n').trim(); }
   function sig(){ return texts().join(' ').slice(0,200); }
   /* v581: زرار التدوير في كل صفحة قراءة */
   function rot(c){
-    if(!c || c.querySelector('.kh-rotate-toggle')) return;
+    if(!c) return;
+    var mc=c.closest('.modal-content')||c.querySelector('.modal-content'); if(!mc || mc.querySelector('.kh-rotate-toggle')) return;
+    if(!c.classList.contains('prayer-text')) c=mc;
     var on=false; try{ on=localStorage.getItem('khalwati_landscape_read')==='1'; }catch(e){}
     c.insertAdjacentHTML('afterbegin','<button type="button" class="kh-rotate-toggle no-print" onclick="khToggleLandscapeRead()">'+(on?'📱 عرض عادي':'🔄 عرض الشاشة / تدوير')+'</button>');
   }
@@ -1995,7 +2007,7 @@ body.kh-force-landscape #khPlayer{top:0!important;left:0!important;right:auto!im
     if(list.length){ pad(c); rot(c); return; }
     var all=texts().join(' ');
     var tl=c && c.closest('.modal') && c.closest('.modal').querySelector('.modal-title');
-    var settings=!!(tl && tl.textContent.indexOf('إعدادات')>=0);
+    var settings=!!(tl && /إعدادات|صلاة يسوع|كيرياليسون|أقتنى فضيلة|اختيار المزامير|^\s*(⛰️?\s*)?إلى المرتفعات\s*$/.test(tl.textContent.trim()));
     var reading=!radio && !settings && (all.length>=150 || !!(c && c.querySelector('.verse-line'))) && all.slice(0,200)!==dismissed;
     if(!reading){ if(bar) bar.style.display='none'; pad(null); return; }
     if(!bar) build();
@@ -2010,7 +2022,7 @@ body.kh-force-landscape #khPlayer{top:0!important;left:0!important;right:auto!im
 })();
 </script>
 <script>
-window.KH_APP_VER = '589';
+window.KH_APP_VER = '590';
 
 /* تدوير/توسيع النص حسب عرض الشاشة — اختيار المستخدم v572 */
 window.khToggleLandscapeRead = function() {
@@ -2973,6 +2985,7 @@ try { localStorage.setItem('khalwati_lang', 'ar'); } catch (e) {}</script>
     <div class="modal-content">
       <div class="modal-header">
         <div class="modal-title">اختيار المزامير</div>
+        <button type="button" class="kh-rotate-toggle no-print" style="margin:0 8px;width:auto;font-size:12px;padding:6px 10px;" onclick="khToggleLandscapeRead()">🔄 تدوير</button>
         <button class="modal-close" onclick="closeModal()">×</button>
       </div>
       <p style="font-size:13px; color:#8a7a60; margin-bottom:8px;">اضغط للاختيار · اضغط مطوّلًا للقراءة — ترجمة فاندايك</p>
@@ -18470,7 +18483,7 @@ var y = _sp.y;
    document.getElementById('prayerTitle').textContent = (window._designState && window._designState.aiGenerated) ? '✨ تصميم بالذكاء للآية' : 'تصميم الآية / التأمل';
    document.getElementById('prayerContent').innerHTML = `
     <div style="text-align:center;">
-     <div id="verseDesignPreview" style="position:relative;width:100%;max-width:340px;margin:0 auto;border-radius:16px;overflow:hidden;min-height:420px;height:auto;aspect-ratio:4/5;background:${verseBgCss(st.bg)};touch-action:none;">
+     <div id="verseDesignPreview" style="position:relative;width:100%;max-width:340px;margin:0 auto;border-radius:16px;overflow:hidden;min-height:420px;height:auto;aspect-ratio:4/5;background:${verseBgCss(st.bg)} !important;touch-action:none;">
       <div id="verseDesignText" style="position:absolute;left:${st.posX||50}%;top:${st.posY||42}%;transform:translate(-50%,-50%);width:86%;max-width:86%;max-height:88%;overflow:visible;padding:14px 12px;box-sizing:border-box;color:${st.color};text-align:${st.align};font-family:'${st.font}',Cairo,Tahoma,sans-serif;font-size:${st.size}px;line-height:1.85;text-shadow:0 0 5px rgba(255,255,255,.98),0 1px 4px rgba(0,0,0,.4),0 0 2px #fff;cursor:move;user-select:none;direction:rtl;unicode-bidi:plaintext;word-wrap:break-word;overflow-wrap:anywhere;background:rgba(255,253,248,0.18);border-radius:12px;">
        <p style="font-size:${Math.max(12, st.size-4)}px;font-weight:700;margin:0 0 8px;direction:rtl;unicode-bidi:plaintext;word-wrap:break-word;">${(st.ref||'').replace(/</g,'&lt;')}</p>
        <p style="margin:0;line-height:1.85;white-space:pre-wrap;direction:rtl;unicode-bidi:plaintext;word-wrap:break-word;overflow-wrap:anywhere;">${(st.text||'').replace(/</g,'&lt;')}</p>
@@ -26459,7 +26472,7 @@ legacyFlow();
      <button class="save-btn" style="margin-top:10px;background:#5a7d4a;" onclick="requestNotifyPermission(); showToast(isEn?'Settings saved':'تم حفظ الإعدادات');">${isEn?'Save & request notification permission':'حفظ وطلب إذن الإشعارات'}</button>
      <div style="margin-top:18px;padding:14px;border-radius:14px;border:1.5px solid #c9a227;background:rgba(251,245,231,0.95);">
       <div style="font-weight:800;color:#8b6914;font-size:14px;margin-bottom:6px;">🔑 رمز صاحب التطبيق</div>
-      <p style="font-size:12px;color:#6b5b3e;margin:0 0 8px;line-height:1.7;">اكتبي <b>نفس</b> الرمز الموجود في Cloudflare باسم <b>ADMIN_KEY</b> ثم اضغطي حفظ. يفعّل لكِ 3 صور و2 إصحاح يوميًا.</p>
+      <p style="font-size:12px;color:#6b5b3e;margin:0 0 8px;line-height:1.7;">اكتبي <b>نفس</b> الرمز الموجود في Cloudflare باسم <b>ADMIN_KEY</b> ثم اضغطي حفظ.</p>
       <div id="adminKeyStatus" style="font-size:13px;font-weight:700;margin:0 0 8px;color:#a65d4a;">❌ غير مفعّل — اكتب الرمز واضغطي حفظ</div>
       <input id="adminKeyInput" type="text" autocomplete="off" placeholder="" style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid #d4c4a0;font-family:inherit;font-size:14px;box-sizing:border-box;direction:ltr;text-align:left;">
       <button type="button" class="save-btn" style="margin-top:8px;background:#6b5b3e;width:100%;" onclick="window.khSetAdminKey && window.khSetAdminKey((document.getElementById('adminKeyInput')||{}).value||'')">💾 حفظ رمز الصلاحية</button>
@@ -28968,7 +28981,7 @@ function showVerseInApp(verse) {
   
   // ترقية هادئة للكاش دون ريستارت متكرر
   (function forceUpgradeCache() {
-   var APP_VER = '589';
+   var APP_VER = '590';
    var KEY = 'khalwati_force_v' + APP_VER;
    var RELOAD_KEY = 'khalwati_reloaded_v' + APP_VER;
    var htmlVer = (document.documentElement.getAttribute('data-app-ver') || '').trim();

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-app-ver="590" lang="ar" dir="rtl">
+<html data-app-ver="591" lang="ar" dir="rtl">
 <head>
 <script>window.KH_NATIVE = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());</script>
   <meta charset="UTF-8">
@@ -1746,6 +1746,7 @@ html[data-kh-theme=dark] #prayerModal.with-jesus-bg .prayer-text {
   text-align-last: right !important;
 }
 .modal .modal-content :is([style*="text-align:center"],[style*="text-align: center"],button,button *){ text-align-last: auto !important; }
+#prayerModal #verseDesignPreview #verseDesignText p, #prayerModal #prayerContent #verseDesignPreview #verseDesignText p{ text-align:inherit !important; text-align-last:auto !important; }
 /* تنسيق سطور موحّد */
 .agpeya-prayer p, #prayerContent p, .prayer-text p {
   line-height: 1.95 !important;
@@ -1793,7 +1794,7 @@ html[data-kh-theme=dark] #prayerModal.with-jesus-bg .prayer-text{background:rgba
 html[data-kh-theme=dark] .modal:not(#khx):not(.with-jesus-bg):not(#prayerModal) .modal-content{background:#0a111f!important;background-image:none!important;background-blend-mode:normal!important;}
 html[data-kh-theme=dark] .modal:not(#khx):not(.with-jesus-bg) .modal-content :is(div,section,article,ol,ul,li,p,.card,.parchment-card,.modal-header):not(#verseDesignPreview):not(#verseDesignPreview *){background-image:none!important;background-blend-mode:normal!important;}
 html[data-kh-theme=dark] .modal:not(#khx):not(.with-jesus-bg) .modal-content :is(div,section,article,ol,ul,li,p):not(#verseDesignPreview):not(#verseDesignPreview *)::before,html[data-kh-theme=dark] .modal:not(#khx):not(.with-jesus-bg) .modal-content :is(div,section,article,ol,ul,li,p):not(#verseDesignPreview):not(#verseDesignPreview *)::after{background-image:none!important;}
-html[data-kh-theme=dark] .modal:not(#khx):not(.with-jesus-bg) .modal-content :is(.modal-title,h1,h2,h3,h4,p,li,span,label,.bible-verse-text,.verse-line){color:#fff!important;-webkit-text-fill-color:#fff!important;}
+html[data-kh-theme=dark] .modal:not(#khx):not(.with-jesus-bg) .modal-content :is(.modal-title,h1,h2,h3,h4,p,li,span,label,.bible-verse-text,.verse-line):not(#verseDesignPreview):not(#verseDesignPreview *){color:#fff!important;-webkit-text-fill-color:#fff!important;}
 button[onclick="biblePauseSpeak()"]{display:none!important;}
 /* neutralized: prayer-text solid bg conflict */
 </style>
@@ -2022,7 +2023,7 @@ body.kh-force-landscape #khPlayer{top:0!important;left:0!important;right:auto!im
 })();
 </script>
 <script>
-window.KH_APP_VER = '590';
+window.KH_APP_VER = '591';
 
 /* تدوير/توسيع النص حسب عرض الشاشة — اختيار المستخدم v572 */
 window.khToggleLandscapeRead = function() {
@@ -18672,6 +18673,7 @@ var y = _sp.y;
    try {
     var st = window._designState;
     if (!st) { showToast('افتحي التصميم أولاً'); return; }
+    if (document.getElementById('verseDesignPreview') && window.khExportDesign) { window.khExportDesign(silent); return; }
     var bgSrc = VERSE_BACKGROUNDS[st.bg] || VERSE_BACKGROUNDS[1];
     if (!bgSrc) { showToast('الخلفية غير متاحة'); return; }
 
@@ -19098,7 +19100,7 @@ function showDesignSavePreview(url, name, silent, blob) {
    var img = document.createElement('img');
    img.src = url;
    img.alt = 'تصميم';
-   img.style.cssText = 'width:100%;max-height:55vh;object-fit:contain;border-radius:10px;display:block;background:#ccc;-webkit-touch-callout:default;';
+   img.style.cssText = 'width:100%;max-height:55vh;border-radius:10px;display:block;margin:0 auto;max-width:100%;width:auto;background:transparent;-webkit-touch-callout:default;';
 
    var row = document.createElement('div');
    row.style.cssText = 'display:flex;gap:6px;margin-top:10px;flex-wrap:wrap;position:relative;z-index:3;pointer-events:auto;';
@@ -28981,7 +28983,7 @@ function showVerseInApp(verse) {
   
   // ترقية هادئة للكاش دون ريستارت متكرر
   (function forceUpgradeCache() {
-   var APP_VER = '590';
+   var APP_VER = '591';
    var KEY = 'khalwati_force_v' + APP_VER;
    var RELOAD_KEY = 'khalwati_reloaded_v' + APP_VER;
    var htmlVer = (document.documentElement.getAttribute('data-app-ver') || '').trim();
@@ -29756,5 +29758,52 @@ setInterval(function () { try { if ((localStorage.getItem('khalwati_theme') || '
   });
 })();
 </script>
+<script>
+/* v591: الصورة المحفوظة نسخة طبق الأصل من المعاينة */
+window.khExportDesign=function(silent){
+  var st=window._designState, stage=document.getElementById('verseDesignPreview'), box=document.getElementById('verseDesignText');
+  if(!st||!stage||!box) return;
+  function load(u){ return new Promise(function(ok){ if(!u) return ok(null); var i=new Image(); i.crossOrigin='anonymous'; i.onload=function(){ok(i);}; i.onerror=function(){ok(null);}; i.src=u; }); }
+  var css=getComputedStyle(stage), m=/url\("?(.*?)"?\)/.exec(css.backgroundImage), logo=stage.querySelector('#verseDesignLogoWrap img');
+  Promise.all([load(m&&m[1]), load(logo&&logo.src), document.fonts?document.fonts.ready:null]).then(function(r){
+    var bg=r[0], lg=r[1]; if(!bg){ showToast('الخلفية غير متاحة'); return; }
+    var land=document.body.classList.contains('kh-force-landscape'); if(land) document.body.classList.remove('kh-force-landscape');
+    try{
+      var S=stage.getBoundingClientRect(), W=1080, k=W/S.width, H=Math.round(S.height*k);
+      var c=document.createElement('canvas'); c.width=W; c.height=H; var x=c.getContext('2d');
+      var f=Math.max(W/bg.naturalWidth,H/bg.naturalHeight), bw=bg.naturalWidth*f, bh=bg.naturalHeight*f;
+      var p=css.backgroundPosition.split(',').pop().trim().split(/\s+/), px=/%$/.test(p[0])?parseFloat(p[0])/100:.5, py=/%$/.test(p[1]||'')?parseFloat(p[1])/100:.5;
+      x.drawImage(bg,(W-bw)*px,(H-bh)*py,bw,bh);
+      if(css.backgroundImage.indexOf('linear-gradient')>=0){ x.fillStyle='rgba(0,0,0,.30)'; x.fillRect(0,0,W,H); }
+      function R(e){ var a=e.getBoundingClientRect(); return [(a.left-S.left)*k,(a.top-S.top)*k,a.width*k,a.height*k]; }
+      var bs=getComputedStyle(box), b=R(box);
+      x.fillStyle=bs.backgroundColor; x.beginPath();
+      if(x.roundRect) x.roundRect(b[0],b[1],b[2],b[3],(parseFloat(bs.borderRadius)||0)*k); else x.rect(b[0],b[1],b[2],b[3]);
+      x.fill();
+      var walk=document.createTreeWalker(box,NodeFilter.SHOW_TEXT), n;
+      while((n=walk.nextNode())){
+        var s=getComputedStyle(n.parentNode), re=/\S+/g, w, lines=[], cur=null;
+        while((w=re.exec(n.nodeValue))){
+          var g=document.createRange(); g.setStart(n,w.index); g.setEnd(n,w.index+w[0].length);
+          var q=g.getBoundingClientRect(), mid=q.top+q.height/2;
+          if(!cur||Math.abs(mid-cur.mid)>q.height/2){ cur={mid:mid,l:q.left,r:q.right,t:[]}; lines.push(cur); }
+          cur.l=Math.min(cur.l,q.left); cur.r=Math.max(cur.r,q.right); cur.t.push(w[0]);
+        }
+        x.save(); x.direction='rtl'; x.textAlign='center'; x.textBaseline='middle';
+        x.font=s.fontWeight+' '+(parseFloat(s.fontSize)*k)+'px '+s.fontFamily; x.fillStyle=s.color;
+        var rgb=(s.color.match(/\d+/g)||[0,0,0]), light=(+rgb[0]+ +rgb[1]+ +rgb[2])>380;
+        x.shadowColor=light?'rgba(0,0,0,.75)':'rgba(255,255,255,.95)'; x.shadowBlur=4*k; x.shadowOffsetY=k;
+        lines.forEach(function(l){ x.fillText(l.t.join(' '),((l.l+l.r)/2-S.left)*k,(l.mid-S.top)*k); });
+        x.restore();
+      }
+      if(lg){ var a=R(logo); x.drawImage(lg,a[0],a[1],a[2],a[3]); x.beginPath(); x.arc(a[0]+a[2]/2,a[1]+a[3]/2,a[2]/2-k,0,7); x.lineWidth=1.5*k; x.strokeStyle='rgba(255,255,255,.97)'; x.stroke(); }
+      var url=c.toDataURL('image/jpeg',.9);
+    } finally { if(land) document.body.classList.add('kh-force-landscape'); }
+    try{ var list=JSON.parse(localStorage.getItem('khalwati_designs')||'[]'); list.unshift({ref:st.ref,text:st.text,bg:st.bg,posX:st.posX,posY:st.posY,date:new Date().toISOString()}); localStorage.setItem('khalwati_designs',JSON.stringify(list.slice(0,40))); }catch(e){}
+    showDesignSavePreview(url,'khalwati-design-'+Date.now()+'.jpg',silent,null);
+  }).catch(function(e){ console.log('export design',e); showToast('تعذر إنشاء الصورة'); });
+};
+</script>
+<style>html body #prayerModal#prayerModal #verseDesignText p{text-align:inherit!important;text-align-last:auto!important;}</style>
 </body>
 </html>

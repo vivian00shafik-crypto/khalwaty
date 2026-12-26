@@ -1,4 +1,4 @@
-const CACHE = 'khalwati-v591';
+const CACHE = 'khalwati-v592';
 
 // أساسيات صغيرة تُحفظ فور التثبيت
 const CORE = [

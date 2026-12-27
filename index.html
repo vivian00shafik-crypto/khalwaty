@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-app-ver="597" lang="ar" dir="rtl">
+<html data-app-ver="598" lang="ar" dir="rtl">
 <head>
 <script>window.KH_NATIVE = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());</script>
   <meta charset="UTF-8">
@@ -1976,6 +1976,9 @@ body.kh-force-landscape #khPlayer{top:0!important;left:0!important;right:auto!im
     var c=box(); if(!c) return [];
     var v=c.querySelectorAll('.verse-line');
     var nodes=v.length?Array.prototype.slice.call(v):[c];
+    var only=c.querySelectorAll('.kh-read'); if(!only.length) only=c.querySelectorAll('.kata-v,.kh-saying');
+    if(only.length) nodes=Array.prototype.filter.call(only,shown);
+    else if(c.querySelector('#bustanNew,#kataToday') || /أسماء الآباء|آبائيات|بستان/.test((c.closest('.modal')||c).querySelector('.modal-title')?.textContent||'')) nodes=[];
     var st=c.querySelectorAll('.kata-saint-body,[id^="faith-syn-"],[id^="faith-custom-"]');
     if(st.length){
       var open=Array.prototype.filter.call(st,shown);
@@ -2013,6 +2016,7 @@ body.kh-force-landscape #khPlayer{top:0!important;left:0!important;right:auto!im
     var f=!from && box().querySelector('.verse-line[data-ref]');
     if(f){ var m=/^(.*?)\s*(\d+):\d+$/.exec(f.getAttribute('data-ref')||''); if(m) t.unshift(m[1].indexOf('المزمور')===0 ? m[1]+' '+m[2] : m[1]+'، الإصحاح '+m[2]); }
     var rate=parseFloat(localStorage.getItem('khalwati_bible_rate')||'0.9')||0.9;
+    if(box().querySelector('.kh-read,.kh-saying,.kata-v')) rate=Math.min(rate,0.82);
     t.forEach(function(x){ var u=new SpeechSynthesisUtterance(x); u.lang='ar-EG'; u.rate=rate; ss.speak(u); });
   };
   function pad(el){ if(padded===el) return; if(padded) padded.style.paddingBottom=''; padded=el; if(el) el.style.paddingBottom='120px'; }
@@ -2022,12 +2026,12 @@ body.kh-force-landscape #khPlayer{top:0!important;left:0!important;right:auto!im
     if(list.length){ pad(c); rot(c); return; }
     var all=texts().join(' ');
     var tl=c && c.closest('.modal') && c.closest('.modal').querySelector('.modal-title');
-    var settings=!!(tl && /إعدادات|صلاة يسوع|كيرياليسون|أقتنى فضيلة|اختيار المزامير|^\s*(⛰️?\s*)?إلى المرتفعات\s*$/.test(tl.textContent.trim()));
+    var settings=!!(tl && /إعدادات|متابعة الخادم|مدائح|كيف أبدأ|صلاة يسوع|كيرياليسون|أقتنى فضيلة|اختيار المزامير|^\s*(⛰️?\s*)?إلى المرتفعات\s*$/.test(tl.textContent.trim()));
     var bt=c?Array.prototype.map.call(c.querySelectorAll('button'),function(b){return b.textContent;}).join('|'):'';
     if(bt.indexOf('قبل التناول')>=0 && bt.indexOf('نصف الليل')>=0) settings=true;
     var pdf=document.getElementById('prayerModalPdfBtn');
     if(pdf){
-      var noPdf=!!(tl && /إلى المرتفعات|راديو الكتاب|تلتقي الكلمة بالقلب/.test(tl.textContent));
+      var noPdf=!!(tl && /قيثار|إلى المرتفعات|راديو الكتاب|تلتقي الكلمة بالقلب/.test(tl.textContent));
       if(noPdf){ pdf.style.setProperty('display','none','important'); pdf.dataset.khHid='1'; }
       else if(pdf.dataset.khHid){ pdf.style.removeProperty('display'); delete pdf.dataset.khHid; }
     }
@@ -2047,7 +2051,7 @@ body.kh-force-landscape #khPlayer{top:0!important;left:0!important;right:auto!im
 })();
 </script>
 <script>
-window.KH_APP_VER = '597';
+window.KH_APP_VER = '598';
 
 /* تدوير/توسيع النص حسب عرض الشاشة — اختيار المستخدم v572 */
 window.khToggleLandscapeRead = function() {
@@ -4466,7 +4470,7 @@ try { localStorage.setItem('khalwati_lang', 'ar'); } catch (e) {}</script>
     h += '<div style="margin:10px 0 14px;padding:12px 14px;background:#fff9ef;border:1px solid #e8d9b5;border-radius:14px;line-height:1.85;font-size:14px;color:#3d3426;">';
     if (prof.bio) {
      h += '<div style="font-weight:700;color:#6b5b3e;margin-bottom:6px;">نبذة مختصرة</div>';
-     h += '<div style="margin-bottom:10px;">' + bsEsc(prof.bio) + '</div>';
+     h += '<div class="kh-read" style="margin-bottom:10px;">' + bsEsc(prof.bio) + '</div>';
     }
     if (prof.source) {
      h += '<div style="font-size:11px;color:#8a7a60;line-height:1.6;">المصدر: ' + bsEsc(prof.source) + '</div>';
@@ -4482,7 +4486,7 @@ try { localStorage.setItem('khalwati_lang', 'ar'); } catch (e) {}</script>
    sayings.forEach(function (it, i) {
     h += '<div style="margin:10px 0;padding:14px 16px;background:rgba(255,253,248,0.98);border:1px solid #e8d9b5;border-right:5px solid #c9a227;border-radius:12px;">' +
      '<div style="font-size:12px;color:#8a7a50;font-weight:700;margin-bottom:6px;">قول ' + (i + 1) + ' من ' + sayings.length + '</div>' +
-     '<div style="white-space:pre-wrap;line-height:2.15;font-size:19px;font-weight:800;color:#2b1d0e;">' + bsEsc(it.t) + '</div>' +
+     '<div class="kh-saying" style="white-space:pre-wrap;line-height:2.15;font-size:19px;font-weight:800;color:#2b1d0e;">' + bsEsc(it.t) + '</div>' +
      '<div style="display:flex;gap:6px;margin-top:8px;justify-content:flex-end;">' +
      '<button type="button" class="align-btn" onclick="bustanDesign(' + i + ')">🎨 تصميم</button>' +
      (it.own ? '<button type="button" class="align-btn" onclick="bustanDelete(' + it.idx + ')">🗑 حذف</button>' : '') +
@@ -4553,7 +4557,8 @@ try { localStorage.setItem('khalwati_lang', 'ar'); } catch (e) {}</script>
     saveData(data);
     renderDailyIcons();
    } catch (e) {}
-   if (type === 'bibleComment' || id === 'bibleComment') openBibleComment();
+   window._khNoBar = /^(servant|howto|saints|kiahkPsalmody)$/.test(type) || id === 'kiahkPsalmody';
+ if (type === 'bibleComment' || id === 'bibleComment') openBibleComment();
    else if (type === 'katameros') openKatameros();
    else if (type === 'faithExamples' || id === 'faithExamples') openFaithExamples();
    else if (id === 'fathers' || type === 'fathers') { try { openFathersHub(); } catch (eF) { console.log(eF); try { showToast('تعذر فتح الآبائيات'); } catch (e) {} } }
@@ -4570,7 +4575,6 @@ try { localStorage.setItem('khalwati_lang', 'ar'); } catch (e) {}</script>
   else if (type === 'qithara' || id === 'qithara') openQithara();
    else if (type === 'agpeya') openAgpeya();
    else if (type === 'kiahkPsalmody' || id === 'kiahkPsalmody') openKiahkPsalmody();
-   if (!(type === 'kiahkPsalmody' || id === 'kiahkPsalmody')) window._khNoBar = false;
    else openTextModal(id);
   }
 
@@ -12636,7 +12640,7 @@ function openKatameros(dateObj) {
          var head = formatKataRef(pas);
          html += '<p style="margin:10px 0 4px;color:#8a6a20;font-weight:700;">📖 ' + esc(head) + '</p>';
          (pas.verses || []).forEach(function (v) {
-          html += '<p style="margin:3px 0;line-height:1.8;"><span style="color:#b08a30;font-size:0.85em;font-weight:600;">(' + esc(v.number) + ')</span> ' + esc(v.text) + '</p>';
+          html += '<p class="kata-v" style="margin:3px 0;line-height:1.8;"><span style="color:#b08a30;font-size:0.85em;font-weight:600;">(' + esc(v.number) + ')</span> ' + esc(v.text) + '</p>';
          });
         });
         if (rd.conclusion) html += '<p style="font-size:0.9em;color:#6a5a40;margin:6px 0 0;">' + esc(rd.conclusion) + '</p>';
@@ -29030,7 +29034,7 @@ function showVerseInApp(verse) {
   
   // ترقية هادئة للكاش دون ريستارت متكرر
   (function forceUpgradeCache() {
-   var APP_VER = '597';
+   var APP_VER = '598';
    var KEY = 'khalwati_force_v' + APP_VER;
    var RELOAD_KEY = 'khalwati_reloaded_v' + APP_VER;
    var htmlVer = (document.documentElement.getAttribute('data-app-ver') || '').trim();

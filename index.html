@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-app-ver="594" lang="ar" dir="rtl">
+<html data-app-ver="595" lang="ar" dir="rtl">
 <head>
 <script>window.KH_NATIVE = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());</script>
   <meta charset="UTF-8">
@@ -1936,6 +1936,7 @@ body.kh-force-landscape #khPlayer{top:0!important;left:0!important;right:auto!im
     } catch(e){ console.log('tts speak wrap',e); try{say(u);}catch(e2){} }
   };
   ss.cancel=close;
+  window.khRawSpeak=say; window.khRawCancel=halt;
   ss.pause=function(){ if(on&&!paused) toggle(); };
   ss.resume=function(){ if(paused) toggle(); };
   try{
@@ -2046,7 +2047,7 @@ body.kh-force-landscape #khPlayer{top:0!important;left:0!important;right:auto!im
 })();
 </script>
 <script>
-window.KH_APP_VER = '594';
+window.KH_APP_VER = '595';
 
 /* تدوير/توسيع النص حسب عرض الشاشة — اختيار المستخدم v572 */
 window.khToggleLandscapeRead = function() {
@@ -4875,7 +4876,7 @@ a.src = URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
         bibleRadioEnsureSilentAudio();
         if (window.speechSynthesis) {
           if (window.speechSynthesis.paused) window.speechSynthesis.resume();
-          if (!window.speechSynthesis.speaking && !window.speechSynthesis.pending) {
+          if (!window.speechSynthesis.speaking && !window.speechSynthesis.pending && Date.now() - (window._bibleRadio.lastActive || 0) > 9000) {
             bibleRadioSpeakNext();
           }
         }
@@ -4917,6 +4918,7 @@ a.src = URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
     });
   }
   function bibleRadioStop(full) {
+    try { if (window.khRawCancel) window.khRawCancel(); } catch (e) {}
     window._bibleRadio.token++;
     window._bibleRadio.playing = false;
     window._bibleRadio.paused = false;
@@ -4929,6 +4931,7 @@ a.src = URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
     if (full && typeof showToast === 'function') showToast('تم إيقاف راديو الكتاب');
   }
   function bibleRadioPause() {
+    try { if (window.khRawCancel) window.khRawCancel(); } catch (e) {}
     if (!window._bibleRadio.playing) return;
     window._bibleRadio.paused = true;
     window._bibleRadio.token++;
@@ -4980,15 +4983,18 @@ a.src = URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
       function fin() {
         if (finished) return;
         finished = true;
+        window._bibleRadio.lastActive = Date.now();
         if (onDone) onDone();
       }
       u.onend = fin;
       u.onerror = fin;
       // إلغاء السابق ثم تحدث بعد مهلة قصيرة (أندرويد)
+      window._bibleRadio.lastActive = Date.now();
       try { speechSynthesis.cancel(); } catch (e) {}
+      try { if (window.khRawCancel) window.khRawCancel(); } catch (e) {}
       setTimeout(function () {
         try {
-          speechSynthesis.speak(u);
+          (window.khRawSpeak || function (x) { speechSynthesis.speak(x); })(u);
           // بعض أجهزة أندرويد تحتاج resume بعد speak
           setTimeout(function () {
             try { if (speechSynthesis.paused) speechSynthesis.resume(); } catch (e2) {}
@@ -5034,7 +5040,9 @@ a.src = URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
     var my = ++window._bibleRadio.token;
     var text = bibleRadioStrip(verses[r.verseIndex]);
     if (r.verseIndex === 0) {
-      text = (book.name || '') + '، الإصحاح ' + (r.chapterIndex + 1) + '. ' + text;
+      text = (book.name || '') + '، الإصحاح ' + (r.chapterIndex + 1) + '، ' + text;
+    }
+    if (text) { text = text.replace(/\./g, ' ');
     }
     if (!text) {
       bibleRadioAdvance();
@@ -5142,6 +5150,7 @@ a.src = URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
     h += '<p style="font-size:13px;color:#6b5b3e;line-height:1.75;margin:0 0 12px;">قراءة متصلة من <b>التكوين</b> حتى <b>الرؤيا</b>. الموضع يُحفظ تلقائيًا ويستكمل عند العودة.</p>';
     h += '<div id="bibleRadioStatus" style="background:rgba(42,74,107,0.08);border:1px solid #c5d4e8;border-radius:12px;padding:10px;margin-bottom:12px;font-weight:700;color:#2a4a6b;font-size:14px;">' + bibleRadioStatusText() + '</div>';
     h += '<button type="button" id="bibleRadioPlayBtn" class="save-btn" style="width:100%;margin:0 0 8px;background:#2a4a6b;" onclick="window.bibleRadioToggle && window.bibleRadioToggle()">▶ تشغيل الراديو</button>';
+    h += '<button type="button" class="save-btn" style="width:100%;margin:0 0 8px;background:#6b4c9a;" onclick="window.khRadioPip && window.khRadioPip()">🪟 نافذة داخل نافذة</button>';
     h += '<div style="display:flex;gap:8px;margin-bottom:8px;">';
     h += '<button type="button" class="save-btn" style="flex:1;margin:0;background:#a65d4a;" onclick="window.bibleRadioStop && window.bibleRadioStop(true)">⏹ إيقاف</button>';
     h += '<button type="button" class="save-btn" style="flex:1;margin:0;background:#8a7a60;" onclick="window.bibleRadioReset && window.bibleRadioReset()">⏮ من التكوين</button>';
@@ -29012,7 +29021,7 @@ function showVerseInApp(verse) {
   
   // ترقية هادئة للكاش دون ريستارت متكرر
   (function forceUpgradeCache() {
-   var APP_VER = '594';
+   var APP_VER = '595';
    var KEY = 'khalwati_force_v' + APP_VER;
    var RELOAD_KEY = 'khalwati_reloaded_v' + APP_VER;
    var htmlVer = (document.documentElement.getAttribute('data-app-ver') || '').trim();
@@ -29878,6 +29887,40 @@ html[data-kh-theme=dark] body #prayerModal#prayerModal .kh-hl-btn{
   }
   setTimeout(check,4000); setInterval(check,30000);
   document.addEventListener('visibilitychange',function(){ if(!document.hidden) check(); });
+})();
+</script>
+<script>
+/* v595: نافذة صغيرة عائمة للراديو (صورة داخل صورة) */
+(function(){
+  var cv, vid, timer;
+  function draw(){
+    var x=cv.getContext('2d'); x.fillStyle='#14213d'; x.fillRect(0,0,640,360);
+    x.strokeStyle='#c9a227'; x.lineWidth=8; x.strokeRect(8,8,624,344);
+    x.direction='rtl'; x.textAlign='center'; x.fillStyle='#ffe9ad'; x.font='bold 40px Cairo, sans-serif';
+    x.fillText('📻 راديو الكتاب المقدس',320,110);
+    var s=document.getElementById('bibleRadioStatus'), r=window._bibleRadio||{};
+    var t=(s&&s.textContent)||window._khPipText||'';
+    try{ if(typeof bibleRadioStatusText==='function') t=bibleRadioStatusText().replace(/<[^>]*>/g,''); }catch(e){}
+    window._khPipText=t;
+    x.fillStyle='#fff'; x.font='30px Cairo, sans-serif'; x.fillText(t,320,210,600);
+    x.fillText(r.playing&&!r.paused?'▶ شغّال':'⏸ متوقف',320,285);
+  }
+  window.khRadioPip=function(){
+    if(!document.pictureInPictureEnabled || !HTMLCanvasElement.prototype.captureStream){ showToast('المتصفح ده مش بيدعم النافذة العائمة'); return; }
+    if(document.pictureInPictureElement){ document.exitPictureInPicture(); return; }
+    if(!vid){
+      cv=document.createElement('canvas'); cv.width=640; cv.height=360; draw();
+      vid=document.createElement('video'); vid.muted=true; vid.playsInline=true; vid.srcObject=cv.captureStream(5);
+      vid.style.cssText='position:fixed;width:2px;height:2px;opacity:0;pointer-events:none;bottom:0;left:0';
+      document.body.appendChild(vid);
+      vid.addEventListener('leavepictureinpicture',function(){ clearInterval(timer); vid.pause(); });
+    }
+    clearInterval(timer); timer=setInterval(draw,1000); draw();
+    vid.play().then(function(){
+      if(vid.readyState>=1) return vid.requestPictureInPicture();
+      return new Promise(function(ok){ vid.onloadedmetadata=ok; draw(); }).then(function(){ return vid.requestPictureInPicture(); });
+    }).catch(function(e){ console.log('pip',e); showToast('اضغطي الزرار مرة تانية'); });
+  };
 })();
 </script>
 </body>

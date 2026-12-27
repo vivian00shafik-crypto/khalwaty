@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-app-ver="598" lang="ar" dir="rtl">
+<html data-app-ver="600" lang="ar" dir="rtl">
 <head>
 <script>window.KH_NATIVE = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());</script>
   <meta charset="UTF-8">
@@ -2026,7 +2026,7 @@ body.kh-force-landscape #khPlayer{top:0!important;left:0!important;right:auto!im
     if(list.length){ pad(c); rot(c); return; }
     var all=texts().join(' ');
     var tl=c && c.closest('.modal') && c.closest('.modal').querySelector('.modal-title');
-    var settings=!!(tl && /إعدادات|متابعة الخادم|مدائح|كيف أبدأ|صلاة يسوع|كيرياليسون|أقتنى فضيلة|اختيار المزامير|^\s*(⛰️?\s*)?إلى المرتفعات\s*$/.test(tl.textContent.trim()));
+    var settings=!!(tl && /إعدادات|آيات[يى] المحفوظة|قراءات روحية|متابعة الخادم|مدائح|كيف أبدأ|صلاة يسوع|كيرياليسون|أقتنى فضيلة|اختيار المزامير|^\s*(⛰️?\s*)?إلى المرتفعات\s*$/.test(tl.textContent.trim()));
     var bt=c?Array.prototype.map.call(c.querySelectorAll('button'),function(b){return b.textContent;}).join('|'):'';
     if(bt.indexOf('قبل التناول')>=0 && bt.indexOf('نصف الليل')>=0) settings=true;
     var pdf=document.getElementById('prayerModalPdfBtn');
@@ -2051,7 +2051,7 @@ body.kh-force-landscape #khPlayer{top:0!important;left:0!important;right:auto!im
 })();
 </script>
 <script>
-window.KH_APP_VER = '598';
+window.KH_APP_VER = '600';
 
 /* تدوير/توسيع النص حسب عرض الشاشة — اختيار المستخدم v572 */
 window.khToggleLandscapeRead = function() {
@@ -4557,7 +4557,7 @@ try { localStorage.setItem('khalwati_lang', 'ar'); } catch (e) {}</script>
     saveData(data);
     renderDailyIcons();
    } catch (e) {}
-   window._khNoBar = /^(servant|howto|saints|kiahkPsalmody)$/.test(type) || id === 'kiahkPsalmody';
+   window._khNoBar = /^(servant|howto|saints|books|kiahkPsalmody)$/.test(type) || id === 'kiahkPsalmody';
  if (type === 'bibleComment' || id === 'bibleComment') openBibleComment();
    else if (type === 'katameros') openKatameros();
    else if (type === 'faithExamples' || id === 'faithExamples') openFaithExamples();
@@ -15151,8 +15151,6 @@ if (q.length < 2) {
     byHtml + audioHtml + videoHtml + (hasText ? '<p style="white-space:pre-line; text-align:right; line-height:1.9; font-size:1.05em;">' + htmlText + '</p>' : noteHtml) +
     '<div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:16px;">' +
     '<span style="display:' + (hasText ? 'contents' : 'none') + ';">' +
-     '<button class="save-btn" onclick="speakText(SPOKEN_PRAYERS[' + idx + '].text)">🔊 استماع</button>' +
-     '<button class="save-btn" onclick="window.speechSynthesis && speechSynthesis.cancel()">⏹ إيقاف</button>' +
      '<button class="save-btn" style="background:#5a7d4a;" onclick="printHTML(SPOKEN_PRAYERS[' + idx + '].title, (SPOKEN_PRAYERS[' + idx + '].text||\'\').replace(/\\n/g,\'<br>\'))">📄 PDF</button>' +
     '</span>' +
      '<button class="save-btn" style="background:#666;" onclick="openSpokenPrayers()">← رجوع للقائمة</button>' +
@@ -29034,7 +29032,7 @@ function showVerseInApp(verse) {
   
   // ترقية هادئة للكاش دون ريستارت متكرر
   (function forceUpgradeCache() {
-   var APP_VER = '598';
+   var APP_VER = '600';
    var KEY = 'khalwati_force_v' + APP_VER;
    var RELOAD_KEY = 'khalwati_reloaded_v' + APP_VER;
    var htmlVer = (document.documentElement.getAttribute('data-app-ver') || '').trim();

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-app-ver="603" lang="ar" dir="rtl">
+<html data-app-ver="605" lang="ar" dir="rtl">
 <head>
 <script>window.KH_NATIVE = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());</script>
   <meta charset="UTF-8">
@@ -1951,7 +1951,7 @@ body.kh-force-landscape #khPlayer{top:0!important;left:0!important;right:auto!im
      +'<div style="display:flex;gap:6px"><button type="button" '+b+'>⏪ رجوع</button><button type="button" '+b+'></button><button type="button" '+b+'>تقديم ⏩</button><button type="button" '+b+'>⏹ إنهاء</button></div>';
     document.body.appendChild(bar);
     var bt=bar.querySelectorAll('button');
-    bt[0].onclick=function(){jump(pos-1);}; bt[1].onclick=function(){ if(list.length) toggle(); else window.khReadAll(0); }; bt[2].onclick=function(){jump(pos+1);}; bt[3].onclick=function(){ dismissed=sig(); close(); };
+    bt[0].onclick=function(){jump(pos-1);}; bt[1].onclick=function(){ if(list.length) toggle(); else window.khReadAll(0); }; bt[2].onclick=function(){jump(pos+1);}; bt[3].onclick=function(){ var cc=box(); dismissed=(cc && cc.querySelector('.verse-line'))?'':sig(); close(); };
     bar.querySelector('input').onchange=function(){jump(+this.value);};
     bar.onclick=function(e){e.stopPropagation();};
   }
@@ -2051,7 +2051,7 @@ body.kh-force-landscape #khPlayer{top:0!important;left:0!important;right:auto!im
 })();
 </script>
 <script>
-window.KH_APP_VER = '603';
+window.KH_APP_VER = '605';
 
 /* تدوير/توسيع النص حسب عرض الشاشة — اختيار المستخدم v572 */
 window.khToggleLandscapeRead = function() {
@@ -5322,6 +5322,7 @@ function openHeightsPlan() {
       document.getElementById('prayerTitle').textContent = 'قيثارتى';
       var h = '<div style="text-align:center;margin-bottom:10px;"><img src="' + (window.KH_QITHARA_ICON || '') + '" alt="" style="width:110px;height:110px;object-fit:contain;"></div>';
       h += '<p style="text-align:center;color:#8a7a60;line-height:1.9;">المحتوى قريبًا…</p>';
+      if (window.khMineHtml) h += window.khMineHtml('hymns');
       document.getElementById('prayerContent').innerHTML = h;
       document.getElementById('prayerModal').classList.add('active');
     } catch (err) { console.log('openQithara', err); }
@@ -7605,9 +7606,7 @@ function applyWheelLanguage() {
      </div>
      <h3 style="text-align:center;color:var(--brown);margin:8px 0 12px;">${book.name} — إصحاح ${bibleState.chapter+1}${(book.name && book.name.indexOf('دانيال')>=0 && bibleState.chapter>=12) ? (bibleState.chapter===12 ? ' (سوسنة العفيفة — تتمة)' : (bibleState.chapter===13 ? ' (بال والتنين — تتمة)' : '')) : ''}</h3>
      <div id="bibleAudioBar" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;margin:0 0 14px;padding:10px;background:rgba(245,230,200,0.5);border:1px solid #e8d9b5;border-radius:14px;">
-      <button type="button" class="save-btn" style="flex:1;min-width:110px;background:#5a7d4a;margin:0;" onclick="bibleSpeakChapter()" aria-label="قراءة الإصحاح صوتياً">🔊 قراءة</button>
       <button type="button" class="save-btn" style="flex:1;min-width:90px;background:#8a7a60;margin:0;" onclick="biblePauseSpeak()" aria-label="إيقاف مؤقت">⏸ إيقاف</button>
-      <button type="button" class="save-btn" style="flex:1;min-width:90px;background:#a65d4a;margin:0;" onclick="bibleStopSpeak()" aria-label="إيقاف نهائي">⏹ توقف</button>
       ${bibleMusicControlsHtml()}
       <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--brown);width:100%;justify-content:center;">
        سرعة الصوت
@@ -15122,7 +15121,7 @@ if (q.length < 2) {
 
 
   function openSpokenPrayers() {
-   window._khNoBar = true;
+   window._khNoBar = true; window._khNoPdf = true;
    document.getElementById('prayerTitle').textContent = 'صلوات';
    var listHtml = '<div style="display:flex;flex-direction:column;gap:10px;">';
    SPOKEN_PRAYERS.forEach(function(p, i) {
@@ -15130,12 +15129,13 @@ if (q.length < 2) {
      (p.video ? '🎬 ' : (p.audio ? '🎧 ' : '🙏 ')) + p.title + (p.by ? ' <small style="opacity:0.85;">— ' + p.by + '</small>' : '') + '</button>';
    });
    listHtml += '</div>';
-   document.getElementById('prayerContent').innerHTML = listHtml;
+   if (window.khMineHtml) listHtml += window.khMineHtml('prayers');
+    document.getElementById('prayerContent').innerHTML = listHtml;
    document.getElementById('prayerModal').classList.add('active');
   }
 
   function openSpokenPrayerItem(idx) {
-   window._khNoBar = true;
+   window._khNoBar = true; window._khNoPdf = true;
    var p = SPOKEN_PRAYERS[idx];
    if (!p) return;
    document.getElementById('prayerTitle').textContent = p.title;
@@ -28034,6 +28034,7 @@ function playProgressFinalVideo() {
       '</table>' +
      '</div>' +
      '<button type="button" class="save-btn" style="margin-top:12px;background:#5a7d4a;" onclick="exportServedCsv()">تصدير CSV (إكسيل)</button>' +
+    '<button type="button" class="save-btn" style="margin-top:8px;background:#6b4c9a;" onclick="exportServedPdf()">📄 تحميل PDF لكل المخدومين</button>' +
      '<p style="font-size:11px;color:#8a7a60;margin-top:10px;line-height:1.7;">نموذج الخلوة الأسبوعي/الشهري يعبّئه المخدوم ويُرسَل للخادم (واتساب أو مشاركة). المتابعة هنا للخادم لتسجيل الاعتراف والتناول.</p>' +
     '</div>';
    document.getElementById('prayerModal').classList.add('active');
@@ -28365,6 +28366,22 @@ function playProgressFinalVideo() {
    showToast('عبّي نموذج الخلوة ثم اضغطي إرسال للخادم');
   }
 
+  function exportServedPdf() {
+    var list = [];
+    try { list = JSON.parse(localStorage.getItem('khalwati_served') || '[]'); } catch (e) {}
+    if (!list.length) { showToast('مفيش مخدومين مضافين'); return; }
+    function esc(s) { return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+    var fields = [['العنوان','address'],['تاريخ الميلاد','birth'],['التليفون','phone'],['أب الاعتراف','father'],['آخر اعتراف','lastConfession'],['آخر تناول','lastCommunion'],['ملاحظات','notes']];
+    var body = '<div style="text-align:center;margin-bottom:14px">عدد المخدومين: ' + list.length + '</div>';
+    list.forEach(function (p, i) {
+      body += '<div style="border:1px solid #c9a227;border-radius:10px;padding:10px 14px;margin-bottom:12px;page-break-inside:avoid;break-inside:avoid;text-align:right">';
+      body += '<div style="font-weight:800;font-size:17px;margin-bottom:6px">' + (i + 1) + '. ' + esc(p.name) + '</div>';
+      fields.forEach(function (f) { if (p[f[1]]) body += '<div style="line-height:1.9"><b>' + f[0] + ':</b> ' + esc(p[f[1]]) + '</div>'; });
+      body += '</div>';
+    });
+    printHTML('متابعة الخادم — المخدومين', body);
+  }
+  window.exportServedPdf = exportServedPdf;
   function exportServedCsv() {
    var list = JSON.parse(localStorage.getItem('khalwati_served') || '[]');
    var csv = 'الاسم,العنوان,تاريخ الميلاد,التليفون,أب الاعتراف,آخر اعتراف,آخر تناول,ملاحظات\n';
@@ -29035,7 +29052,7 @@ function showVerseInApp(verse) {
   
   // ترقية هادئة للكاش دون ريستارت متكرر
   (function forceUpgradeCache() {
-   var APP_VER = '603';
+   var APP_VER = '605';
    var KEY = 'khalwati_force_v' + APP_VER;
    var RELOAD_KEY = 'khalwati_reloaded_v' + APP_VER;
    var htmlVer = (document.documentElement.getAttribute('data-app-ver') || '').trim();
@@ -29934,6 +29951,49 @@ html[data-kh-theme=dark] body #prayerModal#prayerModal .kh-hl-btn{
       if(vid.readyState>=1) return vid.requestPictureInPicture();
       return new Promise(function(ok){ vid.onloadedmetadata=ok; draw(); }).then(function(){ return vid.requestPictureInPicture(); });
     }).catch(function(e){ console.log('pip',e); showToast('اضغطي الزرار مرة تانية'); });
+  };
+})();
+</script>
+<style>
+/* v604: الأيقونة كاملة من غير شارة العدّاد المقصوصة */
+[onclick*="jesusPrayer"] .count-badge,[onclick*="kyrie"] .count-badge,[data-id="jesusPrayer"] .count-badge,[data-id="kyrie"] .count-badge{display:none!important}
+.kh-mine input,.kh-mine textarea{width:100%;box-sizing:border-box;margin:0 0 8px;padding:12px;border-radius:12px;border:1px solid #c9a227;background:#fffdf8;color:#2b1d0e;font:inherit;text-align:right;direction:rtl}
+</style>
+<script>
+/* v604: صلوات وترانيم يضيفها المستخدم، محفوظة على جهازه */
+(function(){
+  var K={prayers:{key:'khalwati_my_prayers',one:'صلاة',head:'🙏 صلواتي'},hymns:{key:'khalwati_my_hymns',one:'ترنيمة',head:'🎵 ترانيمي'}};
+  function load(k){ try{ return JSON.parse(localStorage.getItem(K[k].key)||'[]'); }catch(e){ return []; } }
+  function save(k,l){ try{ localStorage.setItem(K[k].key,JSON.stringify(l)); return true; }catch(e){ showToast('مفيش مساحة كفاية للحفظ'); return false; } }
+  function esc(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+  function btn(t,bg,on){ return '<button type="button" class="save-btn" style="flex:1;margin:0;background:'+bg+';" onclick="'+on+'">'+t+'</button>'; }
+  window.khMineHtml=function(k){
+    var c=K[k], l=load(k);
+    var h='<div class="kh-mine" style="margin-top:18px;text-align:right"><h3 style="text-align:center;margin:0 0 10px">'+c.head+'</h3>';
+    h+='<input id="khNewTitle" placeholder="اسم ال'+c.one+'"><textarea id="khNewText" rows="5" placeholder="اكتب كلمات ال'+c.one+' هنا"></textarea>';
+    h+='<button type="button" class="save-btn" style="width:100%;margin:0 0 14px;background:#5a7d4a;" onclick="khMineAdd(\''+k+'\')">➕ حفظ ال'+c.one+'</button>';
+    l.forEach(function(it){
+      h+='<details style="margin:0 0 10px;padding:12px;border:1px solid #c9a227;border-radius:14px"><summary style="font-weight:700">'+esc(it.title)+' <small>— '+esc(it.date)+'</small></summary>';
+      h+='<div style="white-space:pre-wrap;line-height:2;margin:10px 0">'+esc(it.text)+'</div><div style="display:flex;gap:8px">';
+      h+=btn('📄 تحميل PDF','#5a7d4a','khMinePdf(\''+k+'\','+it.id+')')+btn('حذف','#a65d4a','khMineDel(\''+k+'\','+it.id+',this)')+'</div></details>';
+    });
+    return h+'</div>';
+  };
+  function refresh(k){ var box=document.querySelector('#prayerContent .kh-mine'); if(box) box.outerHTML=window.khMineHtml(k); }
+  window.khMineAdd=function(k){
+    var t=document.getElementById('khNewTitle').value.trim(), x=document.getElementById('khNewText').value.trim();
+    if(!t||!x){ showToast('اكتب الاسم والكلمات'); return; }
+    var l=load(k), d=new Date();
+    l.unshift({id:Date.now(),title:t,text:x,date:d.getDate()+'/'+(d.getMonth()+1)+'/'+d.getFullYear()});
+    if(save(k,l)){ refresh(k); showToast('اتحفظت'); }
+  };
+  window.khMinePdf=function(k,id){
+    var it=load(k).filter(function(x){return x.id===id;})[0]; if(!it) return;
+    printHTML(it.title, '<div style="text-align:center;color:#8a7a60;margin-bottom:12px">'+esc(it.date)+'</div><div style="white-space:pre-wrap;line-height:2">'+esc(it.text)+'</div>');
+  };
+  window.khMineDel=function(k,id,b){
+    if(b.dataset.sure!=='1'){ b.dataset.sure='1'; b.textContent='تأكيد الحذف؟'; return; }
+    if(save(k,load(k).filter(function(x){return x.id!==id;}))) refresh(k);
   };
 })();
 </script>

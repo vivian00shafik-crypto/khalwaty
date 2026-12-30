@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-app-ver="627" lang="ar" dir="rtl">
+<html data-app-ver="628" lang="ar" dir="rtl">
 <head>
 <script>window.KH_NATIVE = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());</script>
   <meta charset="UTF-8">
@@ -2195,7 +2195,7 @@ body.kh-force-landscape #khPlayer{top:0!important;left:0!important;right:auto!im
 })();
 </script>
 <script>
-window.KH_APP_VER = '627';
+window.KH_APP_VER = '628';
 
 /* تدوير/توسيع النص حسب عرض الشاشة — اختيار المستخدم v572 */
 window.khToggleLandscapeRead = function() {
@@ -29232,7 +29232,7 @@ function showVerseInApp(verse) {
   
   // ترقية هادئة للكاش دون ريستارت متكرر
   (function forceUpgradeCache() {
-   var APP_VER = '627';
+   var APP_VER = '628';
    var KEY = 'khalwati_force_v' + APP_VER;
    var RELOAD_KEY = 'khalwati_reloaded_v' + APP_VER;
    var htmlVer = (document.documentElement.getAttribute('data-app-ver') || '').trim();
@@ -29691,7 +29691,11 @@ document.addEventListener('click', function (e) {
     var stack = [], curTitle = pt.textContent, oldTitleInTick = null, pendingSnap = null, tickScheduled = false, skipNext = false;
     var guard = false, ignorePop = false;
     function anyOpen() { return document.querySelector('.modal.active'); }
-    function ensureGuard() { if (!guard) { try { history.pushState({ kh: 1 }, ''); guard = true; } catch (e) {} } }
+    /* v628: خطوات الرجوع بتتسجل مع لمسة المستخدم (كروم بيتجاهل غير كده ويقفل التطبيق) */
+    var lastBack = 0;
+    function depth() { return (history.state && history.state.kh) || 0; }
+    function ensureGuard() { try { for (var d = depth(); d < 8; d++) history.pushState({ kh: d + 1 }, ''); } catch (e) {} }
+    document.addEventListener('click', function (e) { if (e.isTrusted) ensureGuard(); }, true);
     function updatePdfBtn() {
       var b = pm.querySelector('button[onclick="printPrayer()"]');
       if (b) b.style.display = /^\s*(أقتنى فضيلة|إلى المرتفعات|حين تلتقي الكلمة بالقلب|عند شعوري)/.test(pt.textContent || '') ? 'none' : '';
@@ -29739,23 +29743,27 @@ document.addEventListener('click', function (e) {
     new MutationObserver(function () {
       var open = !!anyOpen();
       if (open && !wasOpen) { stack = []; ensureGuard(); }
-      if (!open && wasOpen) { stack = []; if (guard) { guard = false; ignorePop = true; try { history.back(); } catch (e) {} } }
+      if (!open && wasOpen) { stack = []; }
       wasOpen = open;
     }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
     window.addEventListener('popstate', function () {
-      if (ignorePop) { ignorePop = false; return; }
-      guard = false;
       var open = anyOpen();
-      if (!open) return;
-      if (pm.classList.contains('active') && stack.length) { restore(); ensureGuard(); return; }
-      var conf = document.getElementById('confessionModal');
-      if (conf && conf.classList.contains('active') && typeof closeConfession === 'function') {
-        closeConfession();
-        if (anyOpen()) ensureGuard();
+      var shot = document.getElementById('designSavePreview');
+      if (shot && shot.getClientRects().length) { shot.remove(); return; }
+      if (!open) {
+        /* في الصفحة الرئيسية: رجوع مرتين ورا بعض للخروج */
+        if (Date.now() - lastBack < 2500) { try { history.go(-(depth() + 1)); } catch (e) {} return; }
+        lastBack = Date.now();
+        try { showToast('اضغطي رجوع مرة كمان للخروج'); } catch (e) {}
         return;
       }
-      if (typeof closeModal === 'function') closeModal();
-      else document.querySelectorAll('.modal.active').forEach(function (m) { m.classList.remove('active'); });
+      lastBack = 0;
+      if (pm.classList.contains('active') && stack.length) { restore(); return; }
+      var conf = document.getElementById('confessionModal');
+      if (conf && conf.classList.contains('active') && typeof closeConfession === 'function') { closeConfession(); return; }
+      if (pm.classList.contains('active') && typeof closeModal === 'function') { closeModal(); return; }
+      var all = document.querySelectorAll('.modal.active'), top = all[all.length - 1];
+      if (top) top.classList.remove('active');
     });
     updatePdfBtn();
   }

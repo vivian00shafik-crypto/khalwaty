@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-app-ver="626" lang="ar" dir="rtl">
+<html data-app-ver="627" lang="ar" dir="rtl">
 <head>
 <script>window.KH_NATIVE = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());</script>
   <meta charset="UTF-8">
@@ -1983,6 +1983,7 @@ body.kh-force-landscape #khPlayer{top:0!important;left:0!important;right:auto!im
     var only=c.querySelectorAll('.kh-read'); if(!only.length) only=c.querySelectorAll('.kata-v,.kh-saying');
     if(only.length) nodes=Array.prototype.filter.call(only,shown);
     else if(c.querySelector('#bustanNew,#kataToday') || /أسماء الآباء|آبائيات|بستان/.test((c.closest('.modal')||c).querySelector('.modal-title')?.textContent||'')) nodes=[];
+    if(c.querySelector('[id^="khVerseBody"]') && !only.length) nodes=[];
     var st=c.querySelectorAll('.kata-saint-body,[id^="faith-syn-"],[id^="faith-custom-"]');
     if(st.length){
       var open=Array.prototype.filter.call(st,shown);
@@ -2180,7 +2181,7 @@ body.kh-force-landscape #khPlayer{top:0!important;left:0!important;right:auto!im
     }
     if(!c){ window._khNoBar=false; window._khNoPdf=false; }
     if(window._khNoBar || (c && c.closest('#confessionModal'))) settings=true;
-    var reading=!radio && !settings && (all.length>=150 || !!(c && c.querySelector('.verse-line'))) && all.slice(0,200)!==dismissed;
+    var reading=!radio && !settings && (all.length>=150 || !!(c && (c.querySelector('.verse-line') || Array.prototype.some.call(c.querySelectorAll('[id^="khVerseBody"] .kh-read'),shown)))) && all.slice(0,200)!==dismissed;
     if(!reading){ if(bar) bar.style.display='none'; pad(null); return; }
     if(!bar) build();
     bar.style.display='block'; pad(c); rot(c);
@@ -2194,7 +2195,7 @@ body.kh-force-landscape #khPlayer{top:0!important;left:0!important;right:auto!im
 })();
 </script>
 <script>
-window.KH_APP_VER = '626';
+window.KH_APP_VER = '627';
 
 /* تدوير/توسيع النص حسب عرض الشاشة — اختيار المستخدم v572 */
 window.khToggleLandscapeRead = function() {
@@ -5716,7 +5717,7 @@ function openHeightsPlan() {
       var raw = chap[v - 1];
       if (raw == null) continue;
       if (typeof raw === 'object') raw = raw.t || raw.text || raw.v || '';
-      out += '<p style="margin:8px 0;line-height:1.95;font-size:15px;color:#3e2f1c;"><span style="color:#9C7A2E;font-weight:700;margin-left:6px;">' + khArDigits(v) + '</span>' + khEscHtml(raw) + '</p>';
+      out += '<p style="margin:8px 0;line-height:1.95;font-size:15px;color:#3e2f1c;"><span style="color:#9C7A2E;font-weight:700;margin-left:6px;">' + khArDigits(v) + '</span><span class="kh-read">' + khEscHtml(raw) + '</span></p>';
       shown++;
     }
     if (!shown) return '<p style="margin:8px 0;color:#8a7a60;">لم أجد نص هذا المرجع (' + khEscHtml(ref) + ').</p>';
@@ -14998,7 +14999,7 @@ if (q.length < 2) {
    {
     id: 'counsel_before_work',
     title: 'صلاة لطلب مشورة الله قبل الشروع فى عمل',
-    by: 'صلوات خلوتي',
+    by: '',
     label: 'صلاة لطلب مشورة الله قبل الشروع فى عمل',
     text: "إلهى أنتَ تَعْلَمُ أنّى لا أعْرِفُ ما هو الصَّالِحُ لِنَفْسى.\nوها أنا قَد شَرَعْتُ فى ... ... ... فأسألُكَ يا رَبُّ أنْ تُرْشِدْني بِنِعْمَتِكَ.\nولا تَدَعْنى أجْرى وَراءَ أهْوائى لِئَلا أتَوَرَّط. بَل احْفَظْني مِنْ الزَلَلِ.\nفَأَنْتَ مُتَّكَلى وعَوْنى، دَبِّر الأمْرَ حَسَب إرادَتِكَ بِما يوافِقُ صَلاحَكَ.\nفَإِنْ حَسُنَ لَدَيْكَ فَليَكُن كَما تُريدُ. وهَبْ لى نِعْمَتَكَ لأُتَمِّمُهُ.\nوإنْ كانَ يُضِرُّ فانْزَع منى يا رَبِّي هَذِهِ الرَّغْبَةَ. لأنَّكَ عَالِمٌ بِكُلِّ شَئٍ وعامِلْنى بِما يوافِقُكَ. ولتَكُنْ كُلُّ رَغَباتى ومُشْتَهَياتى بَيْنَ يَدَيْكَ. إِذ لا نَجَاح ولا سَلام إلا بِتَسْليمِ ذاتى لِمَشيئَتِكَ. وعَلِّمْنى أنْ أَقولَ فى كُلِّ شَئٍ: يا أبَتاه لَيْسَ كَمَشيئَتى بَلْ كَمَشيئَتِكَ.\nلَكَ المَجدُ إلى الأبدِ أمين."
    },
@@ -29231,7 +29232,7 @@ function showVerseInApp(verse) {
   
   // ترقية هادئة للكاش دون ريستارت متكرر
   (function forceUpgradeCache() {
-   var APP_VER = '626';
+   var APP_VER = '627';
    var KEY = 'khalwati_force_v' + APP_VER;
    var RELOAD_KEY = 'khalwati_reloaded_v' + APP_VER;
    var htmlVer = (document.documentElement.getAttribute('data-app-ver') || '').trim();

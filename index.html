@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-app-ver="628" lang="ar" dir="rtl">
+<html data-app-ver="629" lang="ar" dir="rtl">
 <head>
 <script>window.KH_NATIVE = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());</script>
   <meta charset="UTF-8">
@@ -2195,7 +2195,7 @@ body.kh-force-landscape #khPlayer{top:0!important;left:0!important;right:auto!im
 })();
 </script>
 <script>
-window.KH_APP_VER = '628';
+window.KH_APP_VER = '629';
 
 /* تدوير/توسيع النص حسب عرض الشاشة — اختيار المستخدم v572 */
 window.khToggleLandscapeRead = function() {
@@ -5405,7 +5405,7 @@ function openHeightsPlan() {
       h += '<div style="display:flex;flex-wrap:wrap;justify-content:center;direction:ltr;">' + cal + '</div>';
       h += '<div style="font-size:11px;color:#8a7a60;text-align:center;margin-top:4px;">🟩 تم القراءة · 🟨 لم يُسجَّل · إطار ذهبي = اليوم</div>';
       h += '</div>';
-      h += '<button type="button" class="save-btn" style="width:100%;background:' + (doneToday ? '#8a7a60' : '#4B5C45') + ';" onclick="khHeightsToggleToday()">' +
+      h += '<button type="button" class="save-btn kh-log-btn' + (doneToday ? ' done' : '') + '" onclick="khHeightsToggleToday()">' +
         (doneToday ? '✓ تم تسجيل قراءة اليوم — اضغطي للإلغاء' : '✓ سجّلي أنكِ أنهيتِ قراءة اليوم') + '</button>';
       h += '<p style="font-size:12px;color:#8a7a60;line-height:1.7;margin-top:12px;text-align:center;">الخطة: العهد القديم إصحاحان يوميًا من سفر التكوين، والعهد الجديد إصحاح يوميًا من إنجيل متى، والمزامير خمسة مزامير يوميًا من المزمور الأول.</p>';
       document.getElementById('prayerContent').innerHTML = h;
@@ -5642,7 +5642,12 @@ function openHeightsPlan() {
       var cv = document.getElementById('khVDCanvas');
       if (!cv) return;
       var v = window.__khVirtueCur || {};
-      downloadDataUrl(cv.toDataURL('image/png'), 'khalwati-virtue-' + String(v.name || 'design').replace(/\s+/g, '-') + '.png');
+      var bin = atob(cv.toDataURL('image/jpeg', 0.92).split(',')[1]), arr = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    var url = URL.createObjectURL(new Blob([arr], { type: 'image/jpeg' })), a = document.createElement('a');
+    a.href = url; a.download = 'khalwati-virtue-' + Date.now() + '.jpg';
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { a.remove(); URL.revokeObjectURL(url); }, 60000);
       try { showToast('تم حفظ التصميم كصورة'); } catch (e) {}
     } catch (e) { console.log('khVirtueDownload', e); try { showToast('تعذر حفظ الصورة'); } catch (e2) {} }
   }
@@ -13343,6 +13348,25 @@ function openKatameros(dateObj) {
      var nd = new Date(d.getTime());
      nd.setDate(nd.getDate() + days);
      openFaithExamples(nd);
+    }
+    var bar = document.getElementById('faithToday');
+    if (bar && !document.getElementById('faithPick')) {
+     var cp = gregorianToCoptic(d), opts = '', mopts = '', k;
+     for (k = 1; k <= 30; k++) opts += '<option value="' + k + '"' + (k === cp.day ? ' selected' : '') + '>' + toArabDigits(k) + '</option>';
+     for (k = 1; k <= 13; k++) mopts += '<option value="' + k + '"' + (k === cp.month ? ' selected' : '') + '>' + COPTIC_MONTHS_AR[k - 1] + '</option>';
+     bar.parentNode.insertAdjacentHTML('afterend', '<div id="faithPick"><label>📅 تاريخ ميلادي</label><input type="date" id="faithGreg" value="' + yyyy + '-' + mm + '-' + dd + '"><label>✝️ تاريخ قبطي</label><div><select id="faithCDay">' + opts + '</select><select id="faithCMonth">' + mopts + '</select><button type="button" id="faithCGo">عرض</button></div></div>');
+     document.getElementById('faithGreg').onchange = function () {
+      var p = this.value.split('-');
+      if (p.length === 3) openFaithExamples(new Date(+p[0], +p[1] - 1, +p[2], 12));
+     };
+     document.getElementById('faithCGo').onclick = function () {
+      var cd = +document.getElementById('faithCDay').value, cm = +document.getElementById('faithCMonth').value, g = null;
+      for (var n = 0; n <= 800 && !g; n++) {
+       var t = new Date(d.getFullYear(), d.getMonth(), d.getDate() + (n % 2 ? (n + 1) / 2 : -n / 2), 12), q = gregorianToCoptic(t);
+       if (q.day === cd && q.month === cm) g = t;
+      }
+      if (g) openFaithExamples(g); else showToast('اليوم ده مش موجود في الشهر القبطي المختار');
+     };
     }
     var prev = document.getElementById('faithPrev');
     var next = document.getElementById('faithNext');
@@ -22663,7 +22687,7 @@ var ORIGIN_HINTS = {
     'اللغة: اكتب بالعربية الفصحى فقط. ممنوع تمامًا أي كلمة إنجليزية أو روسية أو صينية أو أي لغة أجنبية.',
     'ممنوع رموز الماركداون مثل ## أو ** أو ###؛ اكتب العناوين كنص عربي عادي واضح.',
     'إذا احتجت مصطلحًا لاهوتيًا فعبّر عنه بالعربية فقط دون كتابة أجنبية بين الأقواس.'
-  ].join(' ');
+  ].join(' ') + ' ' + "محاور إضافية تُدمج مع المنهج السابق دون حذف أي قاعدة منه، ويُستخدم منها ما يخدم النص فقط: 1) النبوات وتحقيقها: اذكر نص النبوة وشاهده ونص تحقيقها وشاهده، واشرح العلاقة والسياق الكتابي والتاريخي. 2) الرموز (شخصيات وأحداث وأماكن وطقوس وتقدمات): دلالتها الروحية واللاهوتية وتحقيقها في العهد الجديد بشواهد، دون افتراض رمزية لا يدعمها النص أو التقليد الكنسي. 3) الدلائل: قارن الآيات بين الأسفار والعهدين واشرح وجه الاستدلال. 4) الخلفية التاريخية للسفر: زمن كتابته التقريبي، وكاتبه حسب التقليد الكنسي والدراسات، والظروف السياسية والاجتماعية والدينية والاقتصادية، والممالك والحكام المعاصرين، والجمهور الأصلي والغرض. 5) الشخصيات: أسماؤها وأنسابها وعلاقاتها وأدوارها والمواضع المختلفة التي وردت فيها. 6) الجغرافيا: المدن والجبال والأنهار والطرق والممالك، ومواقعها وأسماؤها القديمة والحديثة وتغيراتها. 7) التحقق: ميّز ما ثبت تاريخيًا وأثريًا عما هو محل خلاف، ولا تقدّم الافتراض كحقيقة. ضوابط: افصل بوضوح بين النص الكتابي، والتفسير الكنسي القبطي الأرثوذكسي، والمعلومة التاريخية أو الأثرية، والاستنتاج البحثي. اذكر الشاهد (السفر والإصحاح والعدد) مع كل استشهاد، واكتب الآية كاملة متى كان مناسبًا ومتأكدًا من نصها. لا تختلق شواهد أو أسماء أو تواريخ أو مواقع أو مراجع؛ ما لا تتأكد منه اذكر أنه غير مؤكد أو اتركه. عند تعدد الآراء اعرضها ووضّح ما يتبناه التقليد القبطي الأرثوذكسي. اربط كل معلومة برسالة النص الروحية واللاهوتية.";
 
     function buildChapterLexiconAssist(versesArr, book, chapter) {
   function norm(x) { return String(x || '').replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[أإآ]/g, 'ا'); }
@@ -29232,7 +29256,7 @@ function showVerseInApp(verse) {
   
   // ترقية هادئة للكاش دون ريستارت متكرر
   (function forceUpgradeCache() {
-   var APP_VER = '628';
+   var APP_VER = '629';
    var KEY = 'khalwati_force_v' + APP_VER;
    var RELOAD_KEY = 'khalwati_reloaded_v' + APP_VER;
    var htmlVer = (document.documentElement.getAttribute('data-app-ver') || '').trim();
@@ -30284,5 +30308,17 @@ html:not([data-kh-theme=dark]) body::before{content:''!important;position:fixed!
   },1000);
 })();
 </script>
+<style>
+/* v629 */
+html body #prayerContent button.kh-log-btn{width:100%!important;margin:10px 0 0!important;padding:18px 12px!important;font-size:18px!important;font-weight:800!important;color:#3a2800!important;background:linear-gradient(135deg,#ffe08a,#e0a92e)!important;border:3px solid #7a5200!important;border-radius:18px!important;box-shadow:0 0 0 4px rgba(255,205,80,.45),0 6px 16px rgba(0,0,0,.3)!important}
+html body #prayerContent button.kh-log-btn.done{background:linear-gradient(135deg,#6f9a55,#3f6a35)!important;color:#fff!important;border-color:#2c4a24!important}
+#faithPick{margin:0 0 14px;padding:12px;border:1.5px solid #c9a227;border-radius:16px;text-align:right}
+#faithPick label{display:block;font-weight:700;margin:4px 0}
+#faithPick input,#faithPick select{box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid #c9a227;background:#fffdf8;color:#2b1d0e;font:inherit}
+#faithPick input{width:100%;margin-bottom:8px}
+#faithPick div{display:flex;gap:8px}
+#faithPick select{flex:1;min-width:0}
+#faithPick button{padding:10px 16px;border-radius:10px;border:0;background:#6b5b3e;color:#fff;font:inherit;font-weight:700}
+</style>
 </body>
 </html>

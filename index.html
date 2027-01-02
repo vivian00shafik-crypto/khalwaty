@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-app-ver="633" lang="ar" dir="rtl">
+<html data-app-ver="635" lang="ar" dir="rtl">
 <head>
 <script>window.KH_NATIVE = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());</script>
   <meta charset="UTF-8">
@@ -1835,7 +1835,7 @@ body.kh-force-landscape .modal{top:0!important;left:100vw!important;right:auto!i
 body.kh-force-landscape .modal .modal-content{width:96%!important;max-width:96%!important;max-height:94vw!important;overflow-y:auto!important;}
 body.kh-force-landscape #khPlayer{top:0!important;left:0!important;right:auto!important;bottom:auto!important;width:100vh!important;width:100dvh!important;max-width:none!important;margin:0!important;box-sizing:border-box;transform-origin:top left;transform:rotate(90deg) translateY(-100%);}
 }
-.kh-on,html body #prayerModal#prayerModal .kh-s.kh-on{background:rgba(232,184,50,.55)!important;border-radius:6px!important;box-shadow:0 0 0 3px rgba(232,184,50,.55)!important}
+.kh-on,html body :not(#k1):not(#k2):not(#k3) .kh-s.kh-on:not(#k4),html body #prayerModal#prayerModal .kh-s.kh-on{background:rgba(232,184,50,.55)!important;border-radius:6px!important;box-shadow:0 0 0 3px rgba(232,184,50,.55)!important}
 .verse-line.kh-reading{background:rgba(199,173,98,0.32)!important;border-radius:10px;box-shadow:0 0 0 2px #c7ad62!important;}</style>
 <script>
 /* مشغّل القراءة الصوتية: توقف ورجوع لأي نقطة — إصلاح الموبايل v572 */
@@ -1889,7 +1889,29 @@ body.kh-force-landscape #khPlayer{top:0!important;left:0!important;right:auto!im
   function norm(t){ return String(t||'').replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g,'').replace(/ٱ/g,'ا').replace(/[^\u0621-\u064A]/g,''); }
   function mark(el){ if(el.classList.contains('kh-on')) return; unmark(); el.classList.add('kh-on'); try{el.scrollIntoView({behavior:'smooth',block:'center'});}catch(e){} }
   function unmark(){ document.querySelectorAll('.kh-on').forEach(function(e){e.classList.remove('kh-on');}); document.querySelectorAll('.verse-line.kh-reading').forEach(function(e){e.classList.remove('kh-reading');}); }
+  function radioOn(){ return !!(window._bibleRadio && window._bibleRadio.playing); }
+  function radioDraw(){
+    if(!bar) build();
+    bar.style.display='block';
+    var x=bar.querySelectorAll('button');
+    x[0].disabled=x[2].disabled=false; x[1].textContent=window._bibleRadio.paused?'▶ متابعة':'⏸ توقف';
+    var r=bar.querySelector('input'); r.disabled=true;
+  }
+  /* v634: تظليل متحرك في أي صفحة */
+  function flat(t){ return String(t||'').replace(/[^\u0621-\u064A]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي'); }
+  function followAny(text){
+    var c=box(); if(!c) return;
+    wrap(c);
+    var key=flat(text); if(key.length<3) return;
+    var hit=Array.prototype.filter.call(c.querySelectorAll('.kh-s'),function(s){
+      var f=flat(s.textContent); return f.length>2 && s.getClientRects().length && (key.indexOf(f)>=0 || f.indexOf(key.slice(0,40))>=0);
+    });
+    if(!hit.length || hit[0].classList.contains('kh-on')) return;
+    unmark(); hit.forEach(function(s){ s.classList.add('kh-on'); });
+    try{ hit[0].scrollIntoView({behavior:'smooth',block:'center'}); }catch(e){}
+  }
   function follow(text){
+    if(!document.querySelector('.verse-line')){ followAny(text); return; }
     var key=norm(text).slice(0,80), v=document.querySelectorAll('.verse-line');
     if(key.length<4) return;
     for(var i=0;i<v.length;i++){
@@ -1941,6 +1963,26 @@ body.kh-force-landscape #khPlayer{top:0!important;left:0!important;right:auto!im
     } catch(e){ console.log('tts speak wrap',e); try{say(u);}catch(e2){} }
   };
   ss.cancel=close;
+  function place(x,y){
+    var w=bar.offsetWidth||320, hh=bar.offsetHeight||170;
+    x=Math.max(0,Math.min(x,innerWidth-w)); y=Math.max(0,Math.min(y,innerHeight-hh));
+    bar.style.left=x+'px'; bar.style.top=y+'px'; bar.style.right='auto'; bar.style.bottom='auto';
+  }
+  function movable(){
+    var grip=document.createElement('div'); grip.className='kh-grip'; grip.textContent='⠿ اسحبي من هنا للتحريك';
+    grip.style.cssText='touch-action:none;cursor:move;text-align:center;color:#c9a227;font-size:12px;padding:2px 0 6px;user-select:none';
+    bar.insertBefore(grip,bar.firstChild);
+    var sx=0, sy=0, bx=0, by=0, drag=false, home={left:bar.style.left,top:bar.style.top,right:bar.style.right,bottom:bar.style.bottom,width:bar.style.width}, tap=0;
+    function fix(){ var r=bar.getBoundingClientRect(); bar.style.width=r.width+'px'; bar.style.margin='0'; bar.style.maxWidth='none'; return r; }
+    grip.addEventListener('pointerdown',function(e){
+      if(Date.now()-tap<350){ Object.assign(bar.style,home); bar.style.margin=''; bar.style.maxWidth=''; try{localStorage.removeItem('khalwati_bar_pos');}catch(x){} drag=false; return; }
+      tap=Date.now(); var r=fix(); drag=true; sx=e.clientX; sy=e.clientY; bx=r.left; by=r.top; try{grip.setPointerCapture(e.pointerId);}catch(x){} e.preventDefault();
+    });
+    grip.addEventListener('pointermove',function(e){ if(drag && (Math.abs(e.clientX-sx)+Math.abs(e.clientY-sy))>4) place(bx+e.clientX-sx, by+e.clientY-sy); });
+    grip.addEventListener('pointerup',function(){ if(!drag) return; drag=false; if(bar.style.top && bar.style.top!=='auto'){ try{localStorage.setItem('khalwati_bar_pos',JSON.stringify([parseFloat(bar.style.left),parseFloat(bar.style.top),bar.offsetWidth]));}catch(x){} } });
+    var saved=null; try{ saved=JSON.parse(localStorage.getItem('khalwati_bar_pos')||'null'); }catch(x){}
+    if(saved) requestAnimationFrame(function(){ setTimeout(function(){ if(bar.offsetWidth){ bar.style.width=Math.min(saved[2],innerWidth)+'px'; bar.style.margin='0'; bar.style.maxWidth='none'; place(saved[0],saved[1]); } },100); });
+  }
   function paintSpeed(){ if(!bar) return; var v=''; try{v=localStorage.getItem('khalwati_tts_speed')||'';}catch(e){}
     bar.querySelectorAll('[data-sp]').forEach(function(b){ b.style.background=b.dataset.sp===v?'#c9a227':'#1c2940'; }); }
   window.khRawSpeak=say; window.khRawCancel=halt;
@@ -1961,19 +2003,19 @@ body.kh-force-landscape #khPlayer{top:0!important;left:0!important;right:auto!im
     [['0.65','🐢 بطيء'],['0.82','هادي'],['1','عادي'],['1.2','سريع'],['1.4','🐇 أسرع']].forEach(function(s){
       var b=document.createElement('button'); b.type='button'; b.textContent=s[1]; b.dataset.sp=s[0];
       b.style.cssText='flex:1;padding:6px 0;border-radius:9px;border:1px solid #c9a227;background:#1c2940;color:#fff;font:inherit;font-size:12px';
-      b.onclick=function(e){ e.stopPropagation(); try{localStorage.setItem('khalwati_tts_speed',s[0]);}catch(x){} paintSpeed(); if(list.length) jump(pos); };
+      b.onclick=function(e){ e.stopPropagation(); try{localStorage.setItem('khalwati_tts_speed',s[0]);}catch(x){} paintSpeed(); if(radioOn()){ try{localStorage.setItem('khalwati_bible_radio_rate',s[0]);}catch(x){} window.bibleRadioStep(0); } else if(list.length) jump(pos); };
       sp.appendChild(b);
     });
     var bt=bar.querySelectorAll('button');
-    bar.appendChild(sp); paintSpeed();
-    bt[0].onclick=function(){jump(pos-1);}; bt[1].onclick=function(){ if(list.length) toggle(); else window.khReadAll(0); }; bt[2].onclick=function(){jump(pos+1);}; bt[3].onclick=function(){ stay=false; dismissed=sig(); close(); };
+    bar.appendChild(sp); paintSpeed(); movable();
+    bt[0].onclick=function(){ if(radioOn()) window.bibleRadioStep(-1); else jump(pos-1); }; bt[1].onclick=function(){ if(radioOn()){ window.bibleRadioToggle(); setTimeout(radioDraw,300); } else if(list.length) toggle(); else window.khReadAll(0); }; bt[2].onclick=function(){ if(radioOn()) window.bibleRadioStep(1); else jump(pos+1); }; bt[3].onclick=function(){ if(radioOn()){ window.bibleRadioStop(true); } stay=false; dismissed=sig(); close(); };
     bar.querySelector('input').onchange=function(){jump(+this.value);};
     bar.onclick=function(e){e.stopPropagation();};
   }
   function draw(){
     if(!bar) build();
     // إخفاء شريط النص أثناء راديو الكتاب
-    if(window._bibleRadio && window._bibleRadio.playing){ bar.style.display='none'; return; }
+    if(radioOn()){ radioDraw(); return; }
     bar.style.display='block';
     var x=bar.querySelectorAll('button'); x[0].disabled=x[2].disabled=false; bar.querySelector('input').disabled=false;
     var r=bar.querySelector('input'); r.max=Math.max(0,list.length-1); r.value=pos;
@@ -1983,9 +2025,14 @@ body.kh-force-landscape #khPlayer{top:0!important;left:0!important;right:auto!im
   var dismissed='', padded=null, stay=false;
   function shown(e){ return !!(e && e.getClientRects().length && getComputedStyle(e).visibility!=='hidden'); }
   function box(){
-    var found=null;
-    document.querySelectorAll('.modal').forEach(function(m){ if(shown(m)) found=m.querySelector('.prayer-text')||m; });
-    return found;
+    var found=null, best=-1, verses=null;
+    document.querySelectorAll('.modal').forEach(function(m){
+      if(!shown(m)) return;
+      var el=m.querySelector('.prayer-text')||m, z=parseInt(getComputedStyle(m).zIndex,10)||0;
+      if(z>=best){ best=z; found=el; }
+      if(Array.prototype.some.call(el.querySelectorAll('.verse-line'),shown)) verses=el;
+    });
+    return verses||found;
   }
   function texts(){
     var c=box(); if(!c) return [];
@@ -2159,9 +2206,9 @@ body.kh-force-landscape #khPlayer{top:0!important;left:0!important;right:auto!im
     if(!target) return;
     var els=target.nodeType?[target]:Array.prototype.slice.call(target); if(!els.length) return;
     var el=els[0]; close(); dismissed=''; els.forEach(wrap);
-    var faith=/^faith-/.test(el.id||''), plain=!faith && !el.hasAttribute('data-kh-tafsir'), s=[].concat.apply([],els.map(function(e){ return Array.prototype.slice.call(e.querySelectorAll('.kh-s')); })), v=faith?chosenVoice():bestVoice();
+    var faith=/^faith-/.test(el.id||''), plain=!faith && !el.hasAttribute('data-kh-tafsir'), s=[].concat.apply([],els.map(function(e){ return Array.prototype.filter.call(e.querySelectorAll('.kh-s'),function(x){ return x.getClientRects().length>0; }); })), v=faith?chosenVoice():bestVoice();
     Array.prototype.forEach.call(s,function(sp,i){
-      var said=plain?sp.textContent:spoken(sp.textContent); if(!said.replace(/[()\[\]0-9\u0660-\u0669\s.:،]/g,'')) return;
+      var said=(plain?sp.textContent:spoken(sp.textContent)).replace(/[\uD800-\uDFFF\u2600-\u27BF\uFE0F]/g,''); if(!said.replace(/[()\[\]0-9\u0660-\u0669\s.:،]/g,'')) return;
       var u=new SpeechSynthesisUtterance(said); u.lang='ar-EG'; u.rate=faith?chosenRate():0.85; u.pitch=1;
       if(v) u.voice=v;
       u.khEl=sp; u.khPause=paraEnd(sp,s[i+1])?900:(/[.!?؟]\s*["»)\]]*\s*$/.test(sp.textContent)?550:300); ss.speak(u);
@@ -2172,6 +2219,7 @@ body.kh-force-landscape #khPlayer{top:0!important;left:0!important;right:auto!im
     if(!m && cc && !cc.querySelector('.verse-line')){
       var pick=['[id^="faith-syn-"],[id^="faith-custom-"]','.kata-saint-body','.kh-read','.kata-v,.kh-saying'];
       for(var p=0;p<pick.length && !m;p++){ var f=Array.prototype.filter.call(cc.querySelectorAll(pick[p]),shown); if(f.length) m=f.slice(from||0); }
+      if(!m) m=[cc];
     }
     if(!m && cc) m=Array.prototype.filter.call(cc.querySelectorAll('[id^="faith-syn-"],[id^="faith-custom-"]'),shown)[0];
     if(m){ window.khReadMarked(m); return; }
@@ -2186,6 +2234,7 @@ body.kh-force-landscape #khPlayer{top:0!important;left:0!important;right:auto!im
   function pad(el){ if(padded===el) return; if(padded) padded.style.paddingBottom=''; padded=el; if(el) el.style.paddingBottom='120px'; }
   setInterval(function(){
     var radio=window._bibleRadio && window._bibleRadio.playing;
+    if(radio){ radioDraw(); return; }
     var c=box();
     panel(c);
     if(list.length){ stay=true; pad(c); rot(c); return; }
@@ -2202,8 +2251,10 @@ body.kh-force-landscape #khPlayer{top:0!important;left:0!important;right:auto!im
     }
     if(!c){ window._khNoBar=false; window._khNoPdf=false; }
     if(window._khNoBar || (c && c.closest('#confessionModal'))) settings=true;
+    /* v635: صفحات الآيات (العهدين والمزامير) المستطيل يظهر فيها دايمًا */
+    if(c && Array.prototype.some.call(c.querySelectorAll('.verse-line'),shown)) settings=false;
     var reading=!radio && !settings && (all.length>=150 || !!(c && (c.querySelector('.verse-line') || Array.prototype.some.call(c.querySelectorAll('[id^="khVerseBody"] .kh-read'),shown)))) && all.slice(0,200)!==dismissed;
-    if(!c) stay=false;
+    if(!c){ stay=false; dismissed=''; }
     /* v632: بعد ما القراءة تبدأ، المستطيل يفضل لحد ما المستخدم يدوس إنهاء */
     if(stay && !reading && !radio && !settings && all && all.slice(0,200)!==dismissed) reading=true;
     if(!reading){ if(bar) bar.style.display='none'; pad(null); return; }
@@ -2219,7 +2270,7 @@ body.kh-force-landscape #khPlayer{top:0!important;left:0!important;right:auto!im
 })();
 </script>
 <script>
-window.KH_APP_VER = '633';
+window.KH_APP_VER = '635';
 
 /* تدوير/توسيع النص حسب عرض الشاشة — اختيار المستخدم v572 */
 window.khToggleLandscapeRead = function() {
@@ -4976,6 +5027,7 @@ try { localStorage.setItem('khalwati_lang', 'ar'); } catch (e) {}</script>
     } catch (e) {}
   }
   function bibleRadioHidePlayerBar() {
+    return; /* v634: المستطيل بيفضل ظاهر ويتحكم في الراديو */
     try {
       var bar = document.getElementById('khPlayer');
       if (bar) bar.style.display = 'none';
@@ -5158,6 +5210,15 @@ a.src = URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
       if (!alive()) return;
       r.lastActive = Date.now();
       if (i >= parts.length) { if (onDone) onDone(); return; }
+      try {
+        var st = document.getElementById('bibleRadioStatus');
+        if (st) {
+          var tx = document.getElementById('khRadioText');
+          if (!tx) { tx = document.createElement('div'); tx.id = 'khRadioText'; tx.style.cssText = 'text-align:center;line-height:2.1;font-size:19px;font-weight:700;margin:10px 0;padding:10px;border:1.5px solid #c9a227;border-radius:14px'; st.parentNode.insertBefore(tx, st.nextSibling); }
+          tx.textContent = '';
+          parts.forEach(function (p, k) { var s = document.createElement('span'); s.textContent = p + ' '; if (k === i) s.className = 'kh-s kh-on'; tx.appendChild(s); });
+        }
+      } catch (eT) {}
       var u = new SpeechSynthesisUtterance(parts[i]);
       u.lang = 'ar-EG';
       u.rate = parseFloat(localStorage.getItem('khalwati_bible_radio_rate') || '0.88') || 0.88;
@@ -29289,7 +29350,7 @@ function showVerseInApp(verse) {
   
   // ترقية هادئة للكاش دون ريستارت متكرر
   (function forceUpgradeCache() {
-   var APP_VER = '633';
+   var APP_VER = '635';
    var KEY = 'khalwati_force_v' + APP_VER;
    var RELOAD_KEY = 'khalwati_reloaded_v' + APP_VER;
    var htmlVer = (document.documentElement.getAttribute('data-app-ver') || '').trim();
